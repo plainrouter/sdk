@@ -29,6 +29,7 @@ module PlainRouter::OpenAPI
 
     attr_accessor :reason_details
 
+    # Requested daily budget in Meta budget units for the account currency: whole units for CLP, COP, CRC, HUF, IDR, ISK, JPY, KRW, PYG, TWD and VND, and hundredths of a unit for every other currency Meta lists, including BHD and JOD. Null for other action types.
     attr_accessor :requested_minor
 
     attr_accessor :evaluated_at

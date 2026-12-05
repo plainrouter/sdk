@@ -20,9 +20,11 @@ module PlainRouter::OpenAPI
       @api_client = api_client
     end
     # Read the public cookie declaration
-    # Public on every plan. Returns latest completed scan metadata, never values. Invalid keys return 404 before the 300/minute per-key limiter.
+    # Public cookie inventory from per-host scans and documented Plainrouter entries. Reports freshness and consent-phase coverage; never returns values.
     # @param publishable_key [String] Workspace publishable key from the customer page source; pk_live_ followed by 32 alphanumeric characters.
     # @param [Hash] opts the optional parameters
+    # @option opts [String] :result_version Use 2 to retain separate observations for each consent phase. Other values or omission collapse rows whose v1-visible metadata is identical, preferring before_consent when observed in both phases.
+    # @option opts [String] :hostname Optional hostname without a scheme, port, or path. Normalized to lowercase without a trailing dot and independently authorized against this workspace&#39;s domains. Uses a current or pending key of a configured active or pending workspace. Returns only this host&#39;s latest completed scan and documented Plainrouter entries, with unchanged freshness and unknown states. Omit for the workspace-wide embed inventory.
     # @return [CookieDeclaration]
     def get_cookie_declaration(publishable_key, opts = {})
       data, _status_code, _headers = get_cookie_declaration_with_http_info(publishable_key, opts)
@@ -30,9 +32,11 @@ module PlainRouter::OpenAPI
     end
 
     # Read the public cookie declaration
-    # Public on every plan. Returns latest completed scan metadata, never values. Invalid keys return 404 before the 300/minute per-key limiter.
+    # Public cookie inventory from per-host scans and documented Plainrouter entries. Reports freshness and consent-phase coverage; never returns values.
     # @param publishable_key [String] Workspace publishable key from the customer page source; pk_live_ followed by 32 alphanumeric characters.
     # @param [Hash] opts the optional parameters
+    # @option opts [String] :result_version Use 2 to retain separate observations for each consent phase. Other values or omission collapse rows whose v1-visible metadata is identical, preferring before_consent when observed in both phases.
+    # @option opts [String] :hostname Optional hostname without a scheme, port, or path. Normalized to lowercase without a trailing dot and independently authorized against this workspace&#39;s domains. Uses a current or pending key of a configured active or pending workspace. Returns only this host&#39;s latest completed scan and documented Plainrouter entries, with unchanged freshness and unknown states. Omit for the workspace-wide embed inventory.
     # @return [Array<(CookieDeclaration, Integer, Hash)>] CookieDeclaration data, response status code and response headers
     def get_cookie_declaration_with_http_info(publishable_key, opts = {})
       if @api_client.config.debugging
@@ -47,11 +51,21 @@ module PlainRouter::OpenAPI
         fail ArgumentError, "invalid value for 'publishable_key' when calling CookieDeclarationApi.get_cookie_declaration, must conform to the pattern #{pattern}."
       end
 
+      if @api_client.config.client_side_validation && !opts[:'hostname'].nil? && opts[:'hostname'].to_s.length > 253
+        fail ArgumentError, 'invalid value for "opts[:"hostname"]" when calling CookieDeclarationApi.get_cookie_declaration, the character length must be smaller than or equal to 253.'
+      end
+
+      if @api_client.config.client_side_validation && !opts[:'hostname'].nil? && opts[:'hostname'].to_s.length < 1
+        fail ArgumentError, 'invalid value for "opts[:"hostname"]" when calling CookieDeclarationApi.get_cookie_declaration, the character length must be greater than or equal to 1.'
+      end
+
       # resource path
       local_var_path = '/cookie-declarations/{publishableKey}'.sub('{publishableKey}', CGI.escape(publishable_key.to_s))
 
       # query parameters
       query_params = opts[:query_params] || {}
+      query_params[:'result_version'] = opts[:'result_version'] if !opts[:'result_version'].nil?
+      query_params[:'hostname'] = opts[:'hostname'] if !opts[:'hostname'].nil?
 
       # header parameters
       header_params = opts[:header_params] || {}

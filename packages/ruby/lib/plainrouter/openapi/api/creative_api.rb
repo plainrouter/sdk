@@ -260,6 +260,75 @@ module PlainRouter::OpenAPI
       return data, status_code, headers
     end
 
+    # Read a creative URL import
+    # Read the state of an import started by storing a creative from a URL. Needs the same grant as reading a creative. Finished imports are deleted after 30 days.
+    # @param workspace [Integer] The workspace ID
+    # @param import [String]
+    # @param [Hash] opts the optional parameters
+    # @return [CreativeUrlImportRead]
+    def show_creative_url_import(workspace, import, opts = {})
+      data, _status_code, _headers = show_creative_url_import_with_http_info(workspace, import, opts)
+      data
+    end
+
+    # Read a creative URL import
+    # Read the state of an import started by storing a creative from a URL. Needs the same grant as reading a creative. Finished imports are deleted after 30 days.
+    # @param workspace [Integer] The workspace ID
+    # @param import [String]
+    # @param [Hash] opts the optional parameters
+    # @return [Array<(CreativeUrlImportRead, Integer, Hash)>] CreativeUrlImportRead data, response status code and response headers
+    def show_creative_url_import_with_http_info(workspace, import, opts = {})
+      if @api_client.config.debugging
+        @api_client.config.logger.debug 'Calling API: CreativeApi.show_creative_url_import ...'
+      end
+      # verify the required parameter 'workspace' is set
+      if @api_client.config.client_side_validation && workspace.nil?
+        fail ArgumentError, "Missing the required parameter 'workspace' when calling CreativeApi.show_creative_url_import"
+      end
+      # verify the required parameter 'import' is set
+      if @api_client.config.client_side_validation && import.nil?
+        fail ArgumentError, "Missing the required parameter 'import' when calling CreativeApi.show_creative_url_import"
+      end
+      # resource path
+      local_var_path = '/workspaces/{workspace}/admin/creatives/imports/{import}'.sub('{workspace}', CGI.escape(workspace.to_s)).sub('{import}', CGI.escape(import.to_s))
+
+      # query parameters
+      query_params = opts[:query_params] || {}
+
+      # header parameters
+      header_params = opts[:header_params] || {}
+      # HTTP header 'Accept' (if needed)
+      header_params['Accept'] = @api_client.select_header_accept(['application/json']) unless header_params['Accept']
+
+      # form parameters
+      form_params = opts[:form_params] || {}
+
+      # http body (model)
+      post_body = opts[:debug_body]
+
+      # return_type
+      return_type = opts[:debug_return_type] || 'CreativeUrlImportRead'
+
+      # auth_names
+      auth_names = opts[:debug_auth_names] || ['workspaceSecret']
+
+      new_options = opts.merge(
+        :operation => :"CreativeApi.show_creative_url_import",
+        :header_params => header_params,
+        :query_params => query_params,
+        :form_params => form_params,
+        :body => post_body,
+        :auth_names => auth_names,
+        :return_type => return_type
+      )
+
+      data, status_code, headers = @api_client.call_api(:GET, local_var_path, new_options)
+      if @api_client.config.debugging
+        @api_client.config.logger.debug "API called: CreativeApi#show_creative_url_import\nData: #{data.inspect}\nStatus code: #{status_code}\nHeaders: #{headers}"
+      end
+      return data, status_code, headers
+    end
+
     # Upload a creative
     # Store a creative in the credential-bound workspace. Set generator, generator_job and parent_creative tags for output from an outside tool.
     # @param workspace [Integer] The workspace ID
@@ -346,22 +415,22 @@ module PlainRouter::OpenAPI
     end
 
     # Store a creative from a URL
-    # Store a creative in the credential-bound workspace. Set generator, generator_job and parent_creative tags for output from an outside tool.
+    # Start storing a creative from a URL. The response is a pending import; the download runs in the background. Set provenance tags for output from an outside tool.
     # @param workspace [Integer] The workspace ID
     # @param store_creative_from_url_request [StoreCreativeFromUrlRequest]
     # @param [Hash] opts the optional parameters
-    # @return [CreativeIntakeRead]
+    # @return [CreativeUrlImportRead]
     def store_creative_from_url(workspace, store_creative_from_url_request, opts = {})
       data, _status_code, _headers = store_creative_from_url_with_http_info(workspace, store_creative_from_url_request, opts)
       data
     end
 
     # Store a creative from a URL
-    # Store a creative in the credential-bound workspace. Set generator, generator_job and parent_creative tags for output from an outside tool.
+    # Start storing a creative from a URL. The response is a pending import; the download runs in the background. Set provenance tags for output from an outside tool.
     # @param workspace [Integer] The workspace ID
     # @param store_creative_from_url_request [StoreCreativeFromUrlRequest]
     # @param [Hash] opts the optional parameters
-    # @return [Array<(CreativeIntakeRead, Integer, Hash)>] CreativeIntakeRead data, response status code and response headers
+    # @return [Array<(CreativeUrlImportRead, Integer, Hash)>] CreativeUrlImportRead data, response status code and response headers
     def store_creative_from_url_with_http_info(workspace, store_creative_from_url_request, opts = {})
       if @api_client.config.debugging
         @api_client.config.logger.debug 'Calling API: CreativeApi.store_creative_from_url ...'
@@ -397,7 +466,7 @@ module PlainRouter::OpenAPI
       post_body = opts[:debug_body] || @api_client.object_to_http_body(store_creative_from_url_request)
 
       # return_type
-      return_type = opts[:debug_return_type] || 'CreativeIntakeRead'
+      return_type = opts[:debug_return_type] || 'CreativeUrlImportRead'
 
       # auth_names
       auth_names = opts[:debug_auth_names] || ['creativeWriter']

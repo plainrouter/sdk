@@ -15,6 +15,10 @@ require 'time'
 
 module PlainRouter::OpenAPI
   class GetInventoryMetrics200Response < ApiModelBase
+    attr_accessor :coverage
+
+    attr_accessor :basis_note
+
     attr_accessor :account
 
     attr_accessor :sync
@@ -25,11 +29,17 @@ module PlainRouter::OpenAPI
 
     attr_accessor :changes
 
+    attr_accessor :activities
+
+    attr_accessor :activity_history
+
     attr_accessor :effective_range
 
     attr_accessor :object_metrics
 
     attr_accessor :unmatched_arrivals
+
+    attr_accessor :revisions
 
     attr_accessor :pagination
 
@@ -38,14 +48,19 @@ module PlainRouter::OpenAPI
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
+        :'coverage' => :'coverage',
+        :'basis_note' => :'basis_note',
         :'account' => :'account',
         :'sync' => :'sync',
         :'staleness' => :'staleness',
         :'metrics' => :'metrics',
         :'changes' => :'changes',
+        :'activities' => :'activities',
+        :'activity_history' => :'activity_history',
         :'effective_range' => :'effective_range',
         :'object_metrics' => :'object_metrics',
         :'unmatched_arrivals' => :'unmatched_arrivals',
+        :'revisions' => :'revisions',
         :'pagination' => :'pagination',
         :'next_cursor' => :'next_cursor'
       }
@@ -64,14 +79,19 @@ module PlainRouter::OpenAPI
     # Attribute type mapping.
     def self.openapi_types
       {
+        :'coverage' => :'GetInventoryMetrics200ResponseCoverage',
+        :'basis_note' => :'String',
         :'account' => :'GetInventoryMetrics200ResponseAccount',
         :'sync' => :'GetInventoryMetrics200ResponseSync',
         :'staleness' => :'GetInventoryMetrics200ResponseStaleness',
         :'metrics' => :'Array<GetInventoryMetrics200ResponseMetricsInner>',
         :'changes' => :'Array<GetInventoryMetrics200ResponseChangesInner>',
-        :'effective_range' => :'GetInventoryMetrics200ResponseEffectiveRange',
+        :'activities' => :'Array<GetInventoryMetrics200ResponseActivitiesInner>',
+        :'activity_history' => :'GetInventoryMetrics200ResponseCoverageMetaActivity',
+        :'effective_range' => :'GetInventoryMetrics200ResponseCoverageMetaActivityGapWindow',
         :'object_metrics' => :'Array<GetInventoryMetrics200ResponseObjectMetricsInner>',
         :'unmatched_arrivals' => :'Integer',
+        :'revisions' => :'GetInventoryMetrics200ResponseRevisions',
         :'pagination' => :'Hash<String, GetInventoryMetrics200ResponsePaginationValue>',
         :'next_cursor' => :'String'
       }
@@ -80,6 +100,7 @@ module PlainRouter::OpenAPI
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
+        :'activity_history',
         :'effective_range',
         :'unmatched_arrivals',
         :'next_cursor'
@@ -101,6 +122,18 @@ module PlainRouter::OpenAPI
         end
         h[k.to_sym] = v
       }
+
+      if attributes.key?(:'coverage')
+        self.coverage = attributes[:'coverage']
+      else
+        self.coverage = nil
+      end
+
+      if attributes.key?(:'basis_note')
+        self.basis_note = attributes[:'basis_note']
+      else
+        self.basis_note = nil
+      end
 
       if attributes.key?(:'account')
         self.account = attributes[:'account']
@@ -136,6 +169,20 @@ module PlainRouter::OpenAPI
         self.changes = nil
       end
 
+      if attributes.key?(:'activities')
+        if (value = attributes[:'activities']).is_a?(Array)
+          self.activities = value
+        end
+      else
+        self.activities = nil
+      end
+
+      if attributes.key?(:'activity_history')
+        self.activity_history = attributes[:'activity_history']
+      else
+        self.activity_history = nil
+      end
+
       if attributes.key?(:'effective_range')
         self.effective_range = attributes[:'effective_range']
       else
@@ -156,6 +203,10 @@ module PlainRouter::OpenAPI
         self.unmatched_arrivals = nil
       end
 
+      if attributes.key?(:'revisions')
+        self.revisions = attributes[:'revisions']
+      end
+
       if attributes.key?(:'pagination')
         if (value = attributes[:'pagination']).is_a?(Hash)
           self.pagination = value
@@ -172,6 +223,14 @@ module PlainRouter::OpenAPI
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
+      if @coverage.nil?
+        invalid_properties.push('invalid value for "coverage", coverage cannot be nil.')
+      end
+
+      if @basis_note.nil?
+        invalid_properties.push('invalid value for "basis_note", basis_note cannot be nil.')
+      end
+
       if @account.nil?
         invalid_properties.push('invalid value for "account", account cannot be nil.')
       end
@@ -192,6 +251,10 @@ module PlainRouter::OpenAPI
         invalid_properties.push('invalid value for "changes", changes cannot be nil.')
       end
 
+      if @activities.nil?
+        invalid_properties.push('invalid value for "activities", activities cannot be nil.')
+      end
+
       if @object_metrics.nil?
         invalid_properties.push('invalid value for "object_metrics", object_metrics cannot be nil.')
       end
@@ -203,13 +266,36 @@ module PlainRouter::OpenAPI
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
+      return false if @coverage.nil?
+      return false if @basis_note.nil?
       return false if @account.nil?
       return false if @sync.nil?
       return false if @staleness.nil?
       return false if @metrics.nil?
       return false if @changes.nil?
+      return false if @activities.nil?
       return false if @object_metrics.nil?
       true
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] coverage Value to be assigned
+    def coverage=(coverage)
+      if coverage.nil?
+        fail ArgumentError, 'coverage cannot be nil'
+      end
+
+      @coverage = coverage
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] basis_note Value to be assigned
+    def basis_note=(basis_note)
+      if basis_note.nil?
+        fail ArgumentError, 'basis_note cannot be nil'
+      end
+
+      @basis_note = basis_note
     end
 
     # Custom attribute writer method with validation
@@ -263,6 +349,16 @@ module PlainRouter::OpenAPI
     end
 
     # Custom attribute writer method with validation
+    # @param [Object] activities Value to be assigned
+    def activities=(activities)
+      if activities.nil?
+        fail ArgumentError, 'activities cannot be nil'
+      end
+
+      @activities = activities
+    end
+
+    # Custom attribute writer method with validation
     # @param [Object] object_metrics Value to be assigned
     def object_metrics=(object_metrics)
       if object_metrics.nil?
@@ -277,14 +373,19 @@ module PlainRouter::OpenAPI
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
+          coverage == o.coverage &&
+          basis_note == o.basis_note &&
           account == o.account &&
           sync == o.sync &&
           staleness == o.staleness &&
           metrics == o.metrics &&
           changes == o.changes &&
+          activities == o.activities &&
+          activity_history == o.activity_history &&
           effective_range == o.effective_range &&
           object_metrics == o.object_metrics &&
           unmatched_arrivals == o.unmatched_arrivals &&
+          revisions == o.revisions &&
           pagination == o.pagination &&
           next_cursor == o.next_cursor
     end
@@ -298,7 +399,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [account, sync, staleness, metrics, changes, effective_range, object_metrics, unmatched_arrivals, pagination, next_cursor].hash
+      [coverage, basis_note, account, sync, staleness, metrics, changes, activities, activity_history, effective_range, object_metrics, unmatched_arrivals, revisions, pagination, next_cursor].hash
     end
 
     # Builds the object from hash

@@ -73,7 +73,7 @@ module PlainRouter::OpenAPI
       {
         :'type' => :'String',
         :'target_entity' => :'ActionProposalInputActionsInnerAnyOf4TargetEntity',
-        :'params' => :'Object',
+        :'params' => :'ActionProposalInputActionsInnerAnyOf7Params',
         :'rationale' => :'String',
         :'idempotency_key' => :'String'
       }
@@ -168,7 +168,7 @@ module PlainRouter::OpenAPI
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @type.nil?
-      type_validator = EnumAttributeValidator.new('String', ["create_campaign"])
+      type_validator = EnumAttributeValidator.new('String', ["upload_asset"])
       return false unless type_validator.valid?(@type)
       return false if @target_entity.nil?
       return false if @params.nil?
@@ -181,7 +181,7 @@ module PlainRouter::OpenAPI
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] type Object to be assigned
     def type=(type)
-      validator = EnumAttributeValidator.new('String', ["create_campaign"])
+      validator = EnumAttributeValidator.new('String', ["upload_asset"])
       unless validator.valid?(type)
         fail ArgumentError, "invalid value for \"type\", must be one of #{validator.allowable_values}."
       end

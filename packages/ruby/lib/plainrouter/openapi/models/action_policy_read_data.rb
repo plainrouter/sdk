@@ -21,9 +21,15 @@ module PlainRouter::OpenAPI
 
     attr_accessor :execution_mode
 
+    attr_accessor :agent_mode
+
+    attr_accessor :auto_permissions
+
     attr_accessor :outcome_check_after_hours
 
     attr_accessor :anomaly_threshold_percent
+
+    attr_accessor :account_policy
 
     class EnumAttributeValidator
       attr_reader :datatype
@@ -53,8 +59,11 @@ module PlainRouter::OpenAPI
         :'id' => :'id',
         :'workspace_id' => :'workspace_id',
         :'execution_mode' => :'execution_mode',
+        :'agent_mode' => :'agent_mode',
+        :'auto_permissions' => :'auto_permissions',
         :'outcome_check_after_hours' => :'outcome_check_after_hours',
-        :'anomaly_threshold_percent' => :'anomaly_threshold_percent'
+        :'anomaly_threshold_percent' => :'anomaly_threshold_percent',
+        :'account_policy' => :'account_policy'
       }
     end
 
@@ -74,8 +83,11 @@ module PlainRouter::OpenAPI
         :'id' => :'Integer',
         :'workspace_id' => :'Integer',
         :'execution_mode' => :'String',
+        :'agent_mode' => :'String',
+        :'auto_permissions' => :'ActionPolicyReadDataAutoPermissions',
         :'outcome_check_after_hours' => :'Integer',
-        :'anomaly_threshold_percent' => :'String'
+        :'anomaly_threshold_percent' => :'String',
+        :'account_policy' => :'ActionPolicyReadDataAccountPolicy'
       }
     end
 
@@ -120,6 +132,18 @@ module PlainRouter::OpenAPI
         self.execution_mode = nil
       end
 
+      if attributes.key?(:'agent_mode')
+        self.agent_mode = attributes[:'agent_mode']
+      else
+        self.agent_mode = nil
+      end
+
+      if attributes.key?(:'auto_permissions')
+        self.auto_permissions = attributes[:'auto_permissions']
+      else
+        self.auto_permissions = nil
+      end
+
       if attributes.key?(:'outcome_check_after_hours')
         self.outcome_check_after_hours = attributes[:'outcome_check_after_hours']
       else
@@ -130,6 +154,10 @@ module PlainRouter::OpenAPI
         self.anomaly_threshold_percent = attributes[:'anomaly_threshold_percent']
       else
         self.anomaly_threshold_percent = nil
+      end
+
+      if attributes.key?(:'account_policy')
+        self.account_policy = attributes[:'account_policy']
       end
     end
 
@@ -144,6 +172,14 @@ module PlainRouter::OpenAPI
 
       if @execution_mode.nil?
         invalid_properties.push('invalid value for "execution_mode", execution_mode cannot be nil.')
+      end
+
+      if @agent_mode.nil?
+        invalid_properties.push('invalid value for "agent_mode", agent_mode cannot be nil.')
+      end
+
+      if @auto_permissions.nil?
+        invalid_properties.push('invalid value for "auto_permissions", auto_permissions cannot be nil.')
       end
 
       if @outcome_check_after_hours.nil?
@@ -163,8 +199,12 @@ module PlainRouter::OpenAPI
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @workspace_id.nil?
       return false if @execution_mode.nil?
-      execution_mode_validator = EnumAttributeValidator.new('String', ["ask", "full"])
+      execution_mode_validator = EnumAttributeValidator.new('String', ["ask", "auto", "full"])
       return false unless execution_mode_validator.valid?(@execution_mode)
+      return false if @agent_mode.nil?
+      agent_mode_validator = EnumAttributeValidator.new('String', ["ask", "auto", "full"])
+      return false unless agent_mode_validator.valid?(@agent_mode)
+      return false if @auto_permissions.nil?
       return false if @outcome_check_after_hours.nil?
       return false if @anomaly_threshold_percent.nil?
       true
@@ -183,11 +223,31 @@ module PlainRouter::OpenAPI
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] execution_mode Object to be assigned
     def execution_mode=(execution_mode)
-      validator = EnumAttributeValidator.new('String', ["ask", "full"])
+      validator = EnumAttributeValidator.new('String', ["ask", "auto", "full"])
       unless validator.valid?(execution_mode)
         fail ArgumentError, "invalid value for \"execution_mode\", must be one of #{validator.allowable_values}."
       end
       @execution_mode = execution_mode
+    end
+
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] agent_mode Object to be assigned
+    def agent_mode=(agent_mode)
+      validator = EnumAttributeValidator.new('String', ["ask", "auto", "full"])
+      unless validator.valid?(agent_mode)
+        fail ArgumentError, "invalid value for \"agent_mode\", must be one of #{validator.allowable_values}."
+      end
+      @agent_mode = agent_mode
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] auto_permissions Value to be assigned
+    def auto_permissions=(auto_permissions)
+      if auto_permissions.nil?
+        fail ArgumentError, 'auto_permissions cannot be nil'
+      end
+
+      @auto_permissions = auto_permissions
     end
 
     # Custom attribute writer method with validation
@@ -218,8 +278,11 @@ module PlainRouter::OpenAPI
           id == o.id &&
           workspace_id == o.workspace_id &&
           execution_mode == o.execution_mode &&
+          agent_mode == o.agent_mode &&
+          auto_permissions == o.auto_permissions &&
           outcome_check_after_hours == o.outcome_check_after_hours &&
-          anomaly_threshold_percent == o.anomaly_threshold_percent
+          anomaly_threshold_percent == o.anomaly_threshold_percent &&
+          account_policy == o.account_policy
     end
 
     # @see the `==` method
@@ -231,7 +294,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [id, workspace_id, execution_mode, outcome_check_after_hours, anomaly_threshold_percent].hash
+      [id, workspace_id, execution_mode, agent_mode, auto_permissions, outcome_check_after_hours, anomaly_threshold_percent, account_policy].hash
     end
 
     # Builds the object from hash

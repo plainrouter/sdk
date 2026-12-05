@@ -14,7 +14,7 @@ require 'date'
 require 'time'
 
 module PlainRouter::OpenAPI
-  # Optional flat map of at most 32 string tags; reserved keys count toward the cap. For a creative from an outside tool, set generator and generator_job, plus parent_creative for a variation. Values are stored unchanged. PlainRouter’s own creative tools will set these on every creative they make; intake performs no generation, rendering or scoring.
+  # Optional flat map of at most 32 string tags; reserved keys count toward the cap. For a creative from an outside tool, set generator and generator_job, plus parent_creative for a variation. Values are stored unchanged; intake performs no generation, rendering or scoring.
   class StoreCreativeFromUrlRequestTags < ApiModelBase
     # Lowercase slug naming the outside tool that made the creative.
     attr_accessor :generator

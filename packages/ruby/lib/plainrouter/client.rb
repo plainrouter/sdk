@@ -126,12 +126,6 @@ module PlainRouter
         super(http_method, path, request, opts.merge(header_params: headers))
       end
 
-      def build_request_url(path, opts = {})
-        return super unless path == "/mcp/launcher/import"
-
-        @config.base_url(opts[:operation]).sub(%r{/+\z}, "").delete_suffix("/api/v1") + path
-      end
-
       private
 
       def validate_integer_inputs(http_method, path, opts)
@@ -328,8 +322,8 @@ module PlainRouter
     end
 
     attr_reader :actions, :action_dry_run, :action_reads, :action_rules, :agent_context,
-                :ad_tests, :cookie_declarations, :creatives, :events, :file_imports, :inventory,
-                :launch_policies, :operations, :plans, :sandbox
+                :attribution_records, :audit_events, :cookie_declarations, :creatives, :events,
+                :inventory, :launch_policies, :operations, :plans, :signals_exports, :workspaces
 
     def initialize(token: nil, base_url: DEFAULT_BASE_URL, timeout: 30, user_agent: nil, accept: nil)
       configuration = OpenAPI::Configuration.new
@@ -347,22 +341,23 @@ module PlainRouter
       @action_reads = OpenAPI::ActionReadApiApi.new(api_client)
       @action_rules = OpenAPI::ActionRuleApiApi.new(api_client)
       @agent_context = OpenAPI::AgentContextApi.new(api_client)
+      @attribution_records = OpenAPI::AttributionRecordApi.new(api_client)
+      @audit_events = OpenAPI::ActionAuditExportApiApi.new(api_client)
       @cookie_declarations = OpenAPI::CookieDeclarationApi.new(api_client)
       @creatives = OpenAPI::CreativeApi.new(api_client)
       @events = OpenAPI::EventApi.new(api_client)
       @events.singleton_class.prepend(EventsValidation)
-      @file_imports = OpenAPI::DraftBatchFileImportApi.new(api_client)
       @inventory = OpenAPI::MetaInventoryExposureApi.new(api_client)
       @launch_policies = OpenAPI::LaunchPolicyApi.new(api_client)
       @operations = OpenAPI::OperationsApi.new(api_client)
-      @sandbox = OpenAPI::SandboxApi.new(api_client)
       @plans = OpenAPI::DeploymentPlanApi.new(api_client)
-      @ad_tests = OpenAPI::AdTestApiApi.new(api_client)
+      @signals_exports = OpenAPI::SignalsExportApi.new(api_client)
+      @workspaces = OpenAPI::CredentialWorkspaceApi.new(api_client)
 
       [
-        @actions, @action_dry_run, @action_reads, @action_rules, @ad_tests, @agent_context,
-        @cookie_declarations, @creatives, @events, @file_imports, @inventory,
-        @launch_policies, @operations, @plans, @sandbox
+        @actions, @action_dry_run, @action_reads, @action_rules, @agent_context,
+        @attribution_records, @audit_events, @cookie_declarations, @creatives, @events,
+        @inventory, @launch_policies, @operations, @plans, @signals_exports, @workspaces
       ].each { |api_group| install_integer_input_guards(api_group) }
     end
 

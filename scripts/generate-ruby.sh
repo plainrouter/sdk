@@ -41,6 +41,7 @@ node "$ROOT/scripts/prepare-ruby-templates.mjs" "$GENERATOR_JAR" "$GENERATOR_TEM
   -i "$GENERATOR_INPUT" \
   -o "$OUTPUT" \
   --template-dir "$GENERATOR_TEMPLATES" \
+  --inline-schema-name-mappings="get_monthly_statements_200_response_statements_inner_counted_journeys_kinds_inner_channels_inner_earned_value_inner=MonthlyStatementChannelEarnedValue" \
   --global-property=models,apis,supportingFiles,modelDocs=false,apiDocs=false,modelTests=false,apiTests=false \
   --additional-properties="gemName=plainrouter/openapi,moduleName=PlainRouter::OpenAPI,gemVersion=0.6.1,gemRequiredRubyVersion=>= 3.2,library=faraday,gemAuthor=PlainRouter,gemLicense=Apache-2.0,gemHomepage=https://plainrouter.com,gemSummary=Official PlainRouter Ruby SDK,gemDescription=Ruby SDK generated from the signed PlainRouter OpenAPI contract,hideGenerationTimestamp=true,disallowAdditionalPropertiesIfNotPresent=false"
 

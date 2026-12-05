@@ -63,7 +63,7 @@ module PlainRouter::OpenAPI
         :'sync' => :'Hash<String, Object>',
         :'staleness' => :'Hash<String, Object>',
         :'summary' => :'GetAccountInventory200ResponseSummary',
-        :'objects' => :'Array<Hash<String, Object>>',
+        :'objects' => :'Array<GetAccountInventory200ResponseObjectsInner>',
         :'next_cursor' => :'Integer',
         :'truncated' => :'Boolean',
         :'continuation' => :'String'

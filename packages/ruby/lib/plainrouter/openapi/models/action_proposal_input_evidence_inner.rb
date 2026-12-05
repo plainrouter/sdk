@@ -15,6 +15,7 @@ require 'time'
 
 module PlainRouter::OpenAPI
   class ActionProposalInputEvidenceInner < ApiModelBase
+    # Evidence source name. staged-asset-manifest is the server-held manifest of a staged upload. Cite it with action_index set to the upload_asset action whose staged_asset_id and content_sha256 it matches. It is not a callable tool.
     attr_accessor :source_tool
 
     attr_accessor :fields_used

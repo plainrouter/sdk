@@ -40,10 +40,25 @@ class PlainRouterClientTest < Minitest::Test
       id: nil,
       workspace_id: 1,
       execution_mode: "full",
+      agent_mode: "full",
+      auto_permissions: {
+        pause: true,
+        activate_ad: false,
+        activate_campaign_or_ad_set: false,
+        lower_budget: true,
+        raise_budget: false,
+        upload_image: true,
+        create_paused_ad: true,
+        create_or_duplicate_ad_set: false,
+        create_campaign: false,
+        create_automation: false,
+        edit_automation: false,
+        turn_on_automation: false
+      },
       outcome_check_after_hours: 24,
       anomaly_threshold_percent: "20.00"
     }
-    policy = PlainRouter::OpenAPI::ActionPolicyReadData.new(data)
+    policy = PlainRouter::OpenAPI::ActionPolicyReadData.build_from_hash(data)
 
     assert_equal data, policy.to_hash
     assert_raises(ArgumentError) { policy.execution_mode = "unknown_mode" }
@@ -124,13 +139,7 @@ class PlainRouterClientTest < Minitest::Test
         "increase_budget"
       ],
       [
-        openapi::ActionProposalInputActionsInnerAnyOf12Params,
-        { "status" => "active" },
-        "Status",
-        "set_status"
-      ],
-      [
-        openapi::ActionProposalInputActionsInnerAnyOf13Params,
+        openapi::ActionProposalInputActionsInnerAnyOf8Params,
         { "asset_id" => "image:asset-123", "status" => "paused" },
         "Asset_id",
         "duplicate_ad_with_creative"
@@ -261,8 +270,9 @@ class PlainRouterClientTest < Minitest::Test
     )
     assert_equal(
       %i[
-        action_dry_run action_reads action_rules actions ad_tests agent_context cookie_declarations
-        creatives events file_imports inventory launch_policies operations plans sandbox
+        action_dry_run action_reads action_rules actions agent_context attribution_records
+        audit_events cookie_declarations creatives events inventory launch_policies operations
+        plans signals_exports workspaces
       ],
       PlainRouter::Client.public_instance_methods(false).sort
     )
@@ -288,9 +298,13 @@ class PlainRouterClientTest < Minitest::Test
       operation_names(client.action_rules)
     )
     assert_equal %i[agent_context], operation_names(client.agent_context)
+    assert_equal %i[get_attribution_record], operation_names(client.attribution_records)
+    assert_equal %i[get_audit_events verify_audit_events], operation_names(client.audit_events)
     assert_equal %i[get_cookie_declaration], operation_names(client.cookie_declarations)
-    assert_equal %i[launch_creatives_index launch_creatives_show launch_creatives_status store_creative store_creative_from_url], operation_names(client.creatives)
-    assert_equal %i[launcher_file_import], operation_names(client.file_imports)
+    assert_equal(
+      %i[launch_creatives_index launch_creatives_show launch_creatives_status show_creative_url_import store_creative store_creative_from_url],
+      operation_names(client.creatives)
+    )
     assert_equal %i[launch_policies_index launch_policies_retire launch_policies_store], operation_names(client.launch_policies)
     assert_equal %i[launch_plans_copy launch_plans_execute launch_plans_index launch_plans_show launch_plans_store launch_plans_update launch_plans_validate], operation_names(client.plans)
     assert_equal %i[create_event get_event verify_signal_ingestion], operation_names(client.events)
@@ -309,10 +323,18 @@ class PlainRouterClientTest < Minitest::Test
       operation_names(client.operations)
     )
     assert_equal(
-      %i[create_sandbox_key get_sandbox get_sandbox_key validate_sandbox_event validate_sandbox_event_with_key],
-      operation_names(client.sandbox)
+      %i[
+        get_arrivals_comparison
+        get_cac_by_channel
+        get_conversion_journeys
+        get_monthly_statements
+        get_report_rows_arrivals_window
+        get_report_rows_channels
+        get_report_rows_monthly_statements
+      ],
+      operation_names(client.signals_exports)
     )
-    assert_equal %i[actions_tests_api_index actions_tests_api_show actions_tests_api_store], operation_names(client.ad_tests)
+    assert_equal %i[list_workspaces], operation_names(client.workspaces)
   end
 
   def test_configures_bearer_auth_timeout_base_url_and_user_agent
@@ -325,7 +347,7 @@ class PlainRouterClientTest < Minitest::Test
     api_client = client.events.api_client
 
     assert_same api_client, client.operations.api_client
-    assert_same api_client, client.sandbox.api_client
+    assert_same api_client, client.creatives.api_client
     assert_same api_client, client.plans.api_client
     assert_equal "http://localhost:4567/custom/v1", api_client.config.base_url
     assert_equal 12, api_client.config.timeout
@@ -378,9 +400,7 @@ class PlainRouterClientTest < Minitest::Test
         file.write("id,name\\n1,loopback\\n")
         file.flush
         begin
-          client.file_imports.launcher_file_import(
-            file, "123", "456", PlainRouter::OpenAPI::DraftBatchMode::DUPLICATE_ADSET
-          )
+          client.creatives.store_creative(1, file)
           raise "expected the loopback 404 to surface as ApiError"
         rescue PlainRouter::OpenAPI::ApiError => error
           puts JSON.generate(status: error.code, body: error.response_body)
@@ -406,7 +426,7 @@ class PlainRouterClientTest < Minitest::Test
     assert_equal({ "status" => 404, "body" => response_body }, JSON.parse(stdout))
     refute_nil captured, "loopback server did not receive the multipart request"
     request_headers, request_body = captured
-    assert_match(/\APOST \/mcp\/launcher\/import HTTP\/1\.1\z/, request_headers.lines.first.chomp)
+    assert_match(/\APOST \/api\/v1\/workspaces\/1\/admin\/creatives HTTP\/1\.1\z/, request_headers.lines.first.chomp)
     assert_match(/Content-Type: multipart\/form-data; boundary=/i, request_headers)
     assert_includes request_body, 'name="file"; filename="plainrouter-multipart'
     assert_includes request_body, "loopback"
@@ -418,9 +438,7 @@ class PlainRouterClientTest < Minitest::Test
   def test_new_workspace_404_operations_keep_the_existing_api_error_in_all_call_modes
     cases = [
       [:get, "/api/v1/agent/context", ->(client, _file) { client.agent_context.agent_context }],
-      [:get, "/api/v1/agent/context", ->(client, _file) { client.agent_context.agent_context_with_http_info }],
-      [:post, "/mcp/launcher/import", ->(client, file) { client.file_imports.launcher_file_import(file, "123", "456", PlainRouter::OpenAPI::DraftBatchMode::DUPLICATE_ADSET) }],
-      [:post, "/mcp/launcher/import", ->(client, file) { client.file_imports.launcher_file_import_with_http_info(file, "123", "456", PlainRouter::OpenAPI::DraftBatchMode::DUPLICATE_ADSET) }]
+      [:get, "/api/v1/agent/context", ->(client, _file) { client.agent_context.agent_context_with_http_info }]
     ]
 
     %i[get_account_inventory get_inventory_metrics].each do |operation|
@@ -486,17 +504,18 @@ class PlainRouterClientTest < Minitest::Test
     stubs.verify_stubbed_calls
   end
 
-  def test_zero_auth_sandbox_does_not_send_an_authorization_header
+  def test_zero_auth_cookie_declaration_does_not_send_an_authorization_header
+    publishable_key = "pk_live_00000000000000000000000000000001"
     observed_authorization = :not_called
     stubs = Faraday::Adapter::Test::Stubs.new do |stub|
-      stub.get("/api/v1/sandbox") do |environment|
+      stub.get("/api/v1/cookie-declarations/#{publishable_key}") do |environment|
         observed_authorization = environment.request_headers["Authorization"]
-        [401, { "Content-Type" => "application/json" }, '{"message":"Unavailable."}']
+        [404, { "Content-Type" => "application/json" }, '{"message":"Not found."}']
       end
     end
     client = stubbed_client(stubs)
 
-    assert_raises(PlainRouter::OpenAPI::ApiError) { client.sandbox.get_sandbox }
+    assert_raises(PlainRouter::OpenAPI::ApiError) { client.cookie_declarations.get_cookie_declaration(publishable_key) }
 
     assert_nil observed_authorization
     stubs.verify_stubbed_calls
@@ -782,58 +801,124 @@ class PlainRouterClientTest < Minitest::Test
     stubs.verify_stubbed_calls
   end
 
-  def test_launcher_import_routes_every_base_and_call_mode_on_loopback
-    rows = [
-      [nil, "/mcp/launcher/import"],
-      ["https://proxy.example/api/v1", "/mcp/launcher/import"],
-      ["https://proxy.example/api/v1/", "/mcp/launcher/import"],
-      ["https://proxy.example/prefix/api/v1", "/prefix/mcp/launcher/import"],
-      ["https://proxy.example/api/v1beta", "/api/v1beta/mcp/launcher/import"],
-      ["https://proxy.example/api/v1/inner", "/api/v1/inner/mcp/launcher/import"],
-      ["http://127.0.0.1:8080", "/mcp/launcher/import"]
-    ]
-    rows.each do |base, expected|
-      server = TCPServer.new("127.0.0.1", 0)
-      port = server.addr[1]
-      capture = Thread.new do
-        2.times.map do
-          socket = server.accept
-          raw = +""
-          raw << socket.readpartial(4096) until raw.include?("\r\n\r\n")
-          headers, body = raw.split("\r\n\r\n", 2)
-          length = headers[/Content-Length:\s*(\d+)/i, 1].to_i
-          body << socket.readpartial(length - body.bytesize) while body.bytesize < length
-          response = '{"message":"Unauthenticated."}'
-          socket.write("HTTP/1.1 401 Unauthorized\r\nContent-Type: application/json\r\nContent-Length: #{response.bytesize}\r\nConnection: close\r\n\r\n#{response}")
-          socket.close
-          headers.lines.first.split[1]
-        end
+  def test_store_creative_from_url_returns_202_pending_import
+    pending_payload = {
+      import: {
+        id: "01jtest0000000000000000001",
+        status: "pending",
+        outcome: nil,
+        creative: nil,
+        error: nil,
+        created_at: "2026-12-05T12:00:00Z",
+        updated_at: "2026-12-05T12:00:00Z"
+      }
+    }
+    stubs = Faraday::Adapter::Test::Stubs.new do |stub|
+      stub.post("/api/v1/workspaces/1/admin/creatives/from-url") do |environment|
+        assert_equal "Bearer creative-writer-test-token", environment.request_headers["Authorization"]
+        assert_equal(
+          {
+            "url" => "https://cdn.example.test/ad.jpg",
+            "source_ref" => "brief-1",
+            "tags" => { "generator" => "studio-a", "generator_job" => "render-42" }
+          },
+          JSON.parse(environment.body)
+        )
+        [202, { "Content-Type" => "application/json" }, pending_payload.to_json]
       end
-      redirect = Class.new(Faraday::Middleware) do
-        define_method(:call) do |env|
-          env.url.scheme = "http"
-          env.url.host = "127.0.0.1"
-          env.url.port = port
-          @app.call(env)
-        end
-      end
-      client = PlainRouter::Client.new(**(base ? { base_url: base } : {})) do |config|
-        config.configure_faraday_connection { |connection| connection.use redirect }
-      end
-      Tempfile.create("launcher-route") do |file|
-        file.write("image")
-        file.flush
-        %i[launcher_file_import launcher_file_import_with_http_info].each do |method|
-          assert_raises(PlainRouter::OpenAPI::ApiError) do
-            client.file_imports.public_send(method, file, "123", "456", PlainRouter::OpenAPI::DraftBatchMode::DUPLICATE_ADSET)
-          end
-        end
-      end
-      assert_equal [expected] * 2, capture.value, base.inspect
-    ensure
-      server&.close
-      capture&.kill if capture&.alive?
     end
+
+    request = PlainRouter::OpenAPI::StoreCreativeFromUrlRequest.new(
+      url: "https://cdn.example.test/ad.jpg",
+      source_ref: "brief-1",
+      tags: PlainRouter::OpenAPI::StoreCreativeFromUrlRequestTags.new(
+        generator: "studio-a",
+        generator_job: "render-42"
+      )
+    )
+    response, status, = stubbed_client(stubs, token: "creative-writer-test-token")
+      .creatives.store_creative_from_url_with_http_info(1, request)
+
+    assert_equal 202, status
+    assert_instance_of PlainRouter::OpenAPI::CreativeUrlImportRead, response
+    assert_equal "01jtest0000000000000000001", response.import.id
+    assert_equal "pending", response.import.status
+    assert_nil response.import.outcome
+    assert_nil response.import.creative
+    assert_nil response.import.error
+    stubs.verify_stubbed_calls
+  end
+
+  def test_show_creative_url_import_reads_done_and_failed_states
+    done_payload = {
+      import: {
+        id: "01jtest0000000000000000001",
+        status: "done",
+        outcome: "created",
+        creative: {
+          id: "01jtest0000000000000000099",
+          fingerprint: "sha256:abc123",
+          type: "image",
+          mime_type: "image/jpeg",
+          byte_size: 4096,
+          width: 1080,
+          height: 1080,
+          aspect_ratio: 1.0,
+          duration_ms: nil,
+          original_filename: "ad.jpg",
+          source_ref: "brief-1",
+          tags: { generator: "studio-a", generator_job: "render-42" },
+          status: "draft",
+          created_at: "2026-12-05T12:00:01Z",
+          updated_at: "2026-12-05T12:00:01Z"
+        },
+        error: nil,
+        created_at: "2026-12-05T12:00:00Z",
+        updated_at: "2026-12-05T12:00:01Z"
+      }
+    }
+    failed_payload = {
+      import: {
+        id: "01jtest0000000000000000002",
+        status: "failed",
+        outcome: nil,
+        creative: nil,
+        error: {
+          code: "content_byte_cap_exceeded",
+          message: "The downloaded file exceeded the size limit."
+        },
+        created_at: "2026-12-05T12:00:00Z",
+        updated_at: "2026-12-05T12:00:02Z"
+      }
+    }
+    stubs = Faraday::Adapter::Test::Stubs.new do |stub|
+      stub.get("/api/v1/workspaces/1/admin/creatives/imports/01jtest0000000000000000001") do |environment|
+        assert_equal "Bearer creative-reader-test-token", environment.request_headers["Authorization"]
+        [200, { "Content-Type" => "application/json" }, done_payload.to_json]
+      end
+      stub.get("/api/v1/workspaces/1/admin/creatives/imports/01jtest0000000000000000002") do |environment|
+        assert_equal "Bearer creative-reader-test-token", environment.request_headers["Authorization"]
+        [200, { "Content-Type" => "application/json" }, failed_payload.to_json]
+      end
+    end
+
+    client = stubbed_client(stubs, token: "creative-reader-test-token")
+    done_response, done_status, = client.creatives.show_creative_url_import_with_http_info(1, "01jtest0000000000000000001")
+    assert_equal 200, done_status
+    assert_instance_of PlainRouter::OpenAPI::CreativeUrlImportRead, done_response
+    assert_equal "done", done_response.import.status
+    assert_equal "created", done_response.import.outcome
+    assert_equal "01jtest0000000000000000099", done_response.import.creative.id
+    assert_nil done_response.import.error
+
+    failed_response, failed_status, = client.creatives.show_creative_url_import_with_http_info(1, "01jtest0000000000000000002")
+    assert_equal 200, failed_status
+    assert_instance_of PlainRouter::OpenAPI::CreativeUrlImportRead, failed_response
+    assert_equal "failed", failed_response.import.status
+    assert_nil failed_response.import.creative
+    assert_equal "content_byte_cap_exceeded", failed_response.import.error.code
+    assert_equal "The downloaded file exceeded the size limit.", failed_response.import.error.message
+    stubs.verify_stubbed_calls
   end
 
   private

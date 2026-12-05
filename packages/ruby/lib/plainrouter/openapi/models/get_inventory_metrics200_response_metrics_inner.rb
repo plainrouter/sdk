@@ -41,6 +41,7 @@ module PlainRouter::OpenAPI
 
     attr_accessor :action_values
 
+    # When this row was last written from Meta. Freshness is reported by staleness, not this field.
     attr_accessor :fetched_at
 
     attr_accessor :arrivals

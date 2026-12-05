@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- `client.creatives.store_creative_from_url` (`POST /workspaces/{workspace}/admin/creatives/from-url`) now returns HTTP `202` with `PlainRouter::OpenAPI::CreativeUrlImportRead` (`import.id`, `import.status`, `import.outcome`, `import.creative`, `import.error`, `import.created_at`, `import.updated_at`) instead of HTTP `201` with a creative. Call `client.creatives.show_creative_url_import(workspace, import_id)` (`GET /workspaces/{workspace}/admin/creatives/imports/{import}`) until `import.status` is `"done"` or `"failed"`.
+- Synchronized the vendored OpenAPI description with the live API, adding `attribution_records`, `audit_events`, `signals_exports`, and `workspaces` service groups on `PlainRouter::Client`, removing the retired `ad_tests`, `file_imports`, and `sandbox` service groups, and removing retired `ActionProposalInput` action types.
+
 ## 0.6.1 (2026-10-17)
 
 - Fix launcher import so it reaches the route core serves; it previously returned 404 for every caller using the default base.
