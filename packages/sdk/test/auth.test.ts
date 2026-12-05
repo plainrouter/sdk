@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, expectTypeOf, it, vi } from 'vitest';
 import * as generatedOperations from '../src/generated/sdk.gen.js';
 import * as exportedOperations from '../src/operation-exports.js';
 import { integerFields } from '../src/generated/integer-fields.gen.js';
@@ -24,6 +24,7 @@ import {
   zStoreCreativeFromUrlResponse,
   verifySignalIngestion,
 } from '../src/index.js';
+import type { CreativeUrlImportRead } from '../src/index.js';
 
 const operationName = (operationId: string): string => operationId
   .split(/[._-]+/)
@@ -449,6 +450,7 @@ describe('creative URL import', () => {
       },
     });
 
+    expectTypeOf(result.data).toEqualTypeOf<CreativeUrlImportRead | undefined>();
     expect(result.response?.status).toBe(202);
     expect(result.data).toEqual(pendingImport);
     expect(zStoreCreativeFromUrlResponse.parse(result.data)).toEqual(pendingImport);
@@ -525,6 +527,7 @@ describe('creative URL import', () => {
     const doneResult = await showCreativeUrlImport({
       path: { workspace: 1, import: '01jtest0000000000000000001' },
     });
+    expectTypeOf(doneResult.data).toEqualTypeOf<CreativeUrlImportRead | undefined>();
     expect(doneResult.response?.status).toBe(200);
     expect(doneResult.data).toEqual(doneImport);
     expect(zShowCreativeUrlImportResponse.parse(doneResult.data)).toEqual(doneImport);

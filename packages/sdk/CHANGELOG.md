@@ -2,10 +2,14 @@
 
 ## Unreleased
 
+- Regenerate from core main `1ed0e2541d948231edd5196b4bc22433d43e9143` (signed OpenAPI 0.5.0, sha256 `858f8404158492655982e0ff138034df6d1dd9d3b77f12873fd7c75a4a788828`) with the existing pinned generator and settings.
+- Add `showCreativeUrlImport`, `listWorkspaces`, `getAuditEvents`, `verifyAuditEvents`, `getAttributionRecord`, `getConversionJourneys`, `getCacByChannel`, `getArrivalsComparison`, `getMonthlyStatements`, `getReportRowsChannels`, `getReportRowsMonthlyStatements`, and `getReportRowsArrivalsWindow`. `getInventoryMetrics` accepts the optional `include_revisions` query, and `getCookieDeclaration` accepts the optional `result_version` and `hostname` queries.
+
 ### Breaking changes
 
-- `storeCreativeFromUrl` (`POST /workspaces/{workspace}/admin/creatives/from-url`) now returns HTTP 202 with `CreativeUrlImportRead` (`{ import: { id, status, outcome, creative, error, created_at, updated_at } }`) instead of HTTP 201 with a creative. Call `showCreativeUrlImport` (`GET /workspaces/{workspace}/admin/creatives/imports/{import}`) with the returned `import.id` until `status` is `"done"` or `"failed"`.
-- Synchronized the vendored OpenAPI description with the live API, adding `showCreativeUrlImport`, workspace/audit/reporting endpoints, and removing retired sandbox, ad-test, and `/mcp/launcher/import` routes and retired `ActionProposalInput` action types.
+- `storeCreativeFromUrl` (`POST /workspaces/{workspace}/admin/creatives/from-url`) now returns HTTP 202 with `CreativeUrlImportRead` (`{ import: { id, status, outcome, creative, error, created_at, updated_at } }`) instead of HTTP 201 with a creative. Call `showCreativeUrlImport` (`GET /workspaces/{workspace}/admin/creatives/imports/{import}`) with the returned `import.id` until `status` is `"done"` or `"failed"`. Migration: read the stored creative from `import.creative` once `status` is `"done"` (`outcome` is `"created"` or `"duplicate"`); when `status` is `"failed"`, `import.error.code` and `import.error.message` say why.
+- Removed `getSandbox`, `getSandboxKey`, `createSandboxKey`, `validateSandboxEvent`, and `validateSandboxEventWithKey` (the retired sandbox), `actionsTestsApiIndex`, `actionsTestsApiStore`, and `actionsTestsApiShow` (ad tests), and `launcherFileImport` (`POST /mcp/launcher/import`), with their request, response, and error types, their `z*` schemas, and the `AdTest*`, `CreativeMcp*`, `DraftBatchFileImportRequest`, and `DraftBatchMode` types. The API no longer serves these routes; the sandbox paths answer 410 `sandbox_retired`. Migration: remove these calls; use `actionsApiDryRun` to preview changes without writing.
+- `ActionProposalInput` no longer includes the retired action types `set_status`, `adjust_budget`, `replace_creative`, `shift_spend`, and `rollback`, and the API refuses proposals and dry runs of them. Stored actions of these types can still appear in action reads (`ActionReadItem`). Migration: propose `pause` or `resume` instead of `set_status`, `increase_budget` or `decrease_budget` instead of `adjust_budget`, and stop proposing `replace_creative`, `shift_spend`, and `rollback`.
 
 ## 0.10.1 (2026-10-17)
 
