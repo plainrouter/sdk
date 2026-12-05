@@ -7,45 +7,6 @@
     "id",
     "name"
   ],
-  "ActionProposalInputActionsItemType10Params": [
-    "staged_asset_id",
-    "asset_type",
-    "filename",
-    "content_sha256",
-    "mime_type",
-    "size_bytes"
-  ],
-  "ActionProposalInputActionsItemType10TargetEntity": [
-    "type",
-    "id",
-    "name"
-  ],
-  "ActionProposalInputActionsItemType11Params": [
-    "new_daily_budget_minor"
-  ],
-  "ActionProposalInputActionsItemType11TargetEntity": [
-    "type",
-    "id",
-    "name"
-  ],
-  "ActionProposalInputActionsItemType12Params": [
-    "status"
-  ],
-  "ActionProposalInputActionsItemType12TargetEntity": [
-    "type",
-    "id",
-    "name"
-  ],
-  "ActionProposalInputActionsItemType13Params": [
-    "asset_id",
-    "status",
-    "name_suffix"
-  ],
-  "ActionProposalInputActionsItemType13TargetEntity": [
-    "type",
-    "id",
-    "name"
-  ],
   "ActionProposalInputActionsItemType1Params": [
     "new_daily_budget_minor"
   ],
@@ -84,20 +45,25 @@
     "id",
     "name"
   ],
-  "ActionProposalInputActionsItemType7Params": [],
+  "ActionProposalInputActionsItemType7Params": [
+    "staged_asset_id",
+    "asset_type",
+    "filename",
+    "content_sha256",
+    "mime_type",
+    "size_bytes"
+  ],
   "ActionProposalInputActionsItemType7TargetEntity": [
     "type",
     "id",
     "name"
   ],
-  "ActionProposalInputActionsItemType8Params": [],
-  "ActionProposalInputActionsItemType8TargetEntity": [
-    "type",
-    "id",
-    "name"
+  "ActionProposalInputActionsItemType8Params": [
+    "asset_id",
+    "status",
+    "name_suffix"
   ],
-  "ActionProposalInputActionsItemType9Params": [],
-  "ActionProposalInputActionsItemType9TargetEntity": [
+  "ActionProposalInputActionsItemType8TargetEntity": [
     "type",
     "id",
     "name"

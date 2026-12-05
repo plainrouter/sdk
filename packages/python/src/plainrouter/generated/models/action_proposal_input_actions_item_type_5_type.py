@@ -2,7 +2,7 @@ from enum import Enum
 
 
 class ActionProposalInputActionsItemType5Type(str, Enum):
-    SHIFT_SPEND = "shift_spend"
+    CREATE_AD_SET = "create_ad_set"
 
     def __str__(self) -> str:
         return str(self.value)

@@ -40,18 +40,6 @@ if (false) {
     // @ts-expect-error Empty action params are closed by the OpenAPI contract.
     unlisted_param: true,
   };
-  const extraReplaceCreative: ParamsFor<'replace_creative'> = {
-    // @ts-expect-error Empty action params are closed by the OpenAPI contract.
-    unlisted_param: true,
-  };
-  const extraShiftSpend: ParamsFor<'shift_spend'> = {
-    // @ts-expect-error Empty action params are closed by the OpenAPI contract.
-    unlisted_param: true,
-  };
-  const extraRollback: ParamsFor<'rollback'> = {
-    // @ts-expect-error Empty action params are closed by the OpenAPI contract.
-    unlisted_param: true,
-  };
   const extraCreateCampaign: ParamsFor<'create_campaign'> = {
     // @ts-expect-error Empty action params are closed by the OpenAPI contract.
     unlisted_param: true,
@@ -69,16 +57,6 @@ if (false) {
     asset_type: 'image',
     filename: 'creative.png',
     content_sha256: 'a'.repeat(64),
-    // @ts-expect-error Action params are closed by the OpenAPI contract.
-    unlisted_param: true,
-  };
-  const extraAdjustBudget: ParamsFor<'adjust_budget'> = {
-    new_daily_budget_minor: 100,
-    // @ts-expect-error Action params are closed by the OpenAPI contract.
-    unlisted_param: true,
-  };
-  const extraSetStatus: ParamsFor<'set_status'> = {
-    status: 'paused',
     // @ts-expect-error Action params are closed by the OpenAPI contract.
     unlisted_param: true,
   };
@@ -124,15 +102,10 @@ if (false) {
     extraDecreaseBudget,
     extraPause,
     extraResume,
-    extraReplaceCreative,
-    extraShiftSpend,
-    extraRollback,
     extraCreateCampaign,
     extraCreateAdSet,
     extraCreateAd,
     extraUploadAsset,
-    extraAdjustBudget,
-    extraSetStatus,
     extraDuplicateAdWithCreative,
     variableParams,
     curatedProposalResult,

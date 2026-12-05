@@ -1,8 +1,3 @@
-import { createServer } from 'node:http';
-import { once } from 'node:events';
-import { createClient } from '../src/generated/client/index.js';
-import { client as generatedClient } from '../src/generated/client.gen.js';
-
 import { describe, expect, it, vi } from 'vitest';
 import * as generatedOperations from '../src/generated/sdk.gen.js';
 import * as exportedOperations from '../src/operation-exports.js';
@@ -20,9 +15,13 @@ import {
   getEmqReport,
   getAccountInventory,
   getInventoryMetrics,
-  launcherFileImport,
   launchPlansCopy,
+  showCreativeUrlImport,
+  storeCreativeFromUrl,
+  zCreativeUrlImportRead,
   zLaunchPlansCopyResponse,
+  zShowCreativeUrlImportResponse,
+  zStoreCreativeFromUrlResponse,
   verifySignalIngestion,
 } from '../src/index.js';
 
@@ -376,30 +375,16 @@ describe('JSON API transport', () => {
     expect(await agentContext({ responseStyle: 'data' })).toBeUndefined();
     await expect(agentContext({ responseStyle: 'data', throwOnError: true })).rejects.toEqual(contextError);
 
-    const importOptions = { body: { file: new Blob(['id']), source_adset_id: '123', source_ad_id: '456', mode: 'duplicate_adset' as const } };
-    const fileImportError = apiRouteNotFound('POST', '/mcp/launcher/import');
-    const fileImport = await launcherFileImport(importOptions);
-    expect(fileImport.error).toEqual(fileImportError);
-    expect(fileImport.response?.status).toBe(404);
-    await expect(launcherFileImport({ ...importOptions, throwOnError: true })).rejects.toEqual(fileImportError);
-    expect(await launcherFileImport({ ...importOptions, responseStyle: 'data' })).toBeUndefined();
-    await expect(launcherFileImport({ ...importOptions, responseStyle: 'data', throwOnError: true })).rejects.toEqual(fileImportError);
-
-    expect(requests).toHaveLength(8);
+    expect(requests).toHaveLength(4);
     expect(requests.map((request) => [request.method, new URL(request.url).pathname])).toEqual([
       ['GET', '/api/v1/agent/context'],
       ['GET', '/api/v1/agent/context'],
       ['GET', '/api/v1/agent/context'],
       ['GET', '/api/v1/agent/context'],
-      ['POST', '/mcp/launcher/import'],
-      ['POST', '/mcp/launcher/import'],
-      ['POST', '/mcp/launcher/import'],
-      ['POST', '/mcp/launcher/import'],
     ]);
 
     for (const [operation, options, method, path, accountMissing] of [
       [agentContext, {}, 'GET', '/agent/context', false],
-      [launcherFileImport, { body: { file: new Blob(['id']), source_adset_id: '123', source_ad_id: '456', mode: 'duplicate_adset' } }, 'POST', '/mcp/launcher/import', false],
       ...[getAccountInventory, getInventoryMetrics].flatMap((operation) => [false, true].map((accountMissing) => [
         operation, { path: { workspace: 1, account_id: '123' } }, 'GET',
         `/workspaces/1/admin/ad-accounts/123/inventory${operation === getInventoryMetrics ? '/metrics' : ''}`, accountMissing,
@@ -422,63 +407,139 @@ describe('JSON API transport', () => {
       expect(await call({ ...options, responseStyle: 'data' })).toBeUndefined();
       await expect(call({ ...options, responseStyle: 'data', throwOnError: true })).rejects.toEqual(body);
       expect(requests.map((request) => [request.method, new URL(request.url).pathname])).toEqual(
-        Array.from({ length: 4 }, () => [method, operation === launcherFileImport ? path : `/api/v1${path}`]),
+        Array.from({ length: 4 }, () => [method, `/api/v1${path}`]),
       );
     }
   });
 });
 
-// All logical hosts are redirected before fetch; the capture server only binds loopback.
-describe('launcher import route', () => {
-  it.each([
-    ['default', generatedClient.getConfig().baseUrl ?? '', '/mcp/launcher/import'],
-    ['prefixed', 'https://proxy.example/api/v1', '/mcp/launcher/import'],
-    ['slash', 'https://proxy.example/api/v1/', '/mcp/launcher/import'],
-    ['nested', 'https://proxy.example/prefix/api/v1', '/prefix/mcp/launcher/import'],
-    ['similar', 'https://proxy.example/api/v1beta', '/api/v1beta/mcp/launcher/import'],
-    ['inner', 'https://proxy.example/api/v1/inner', '/api/v1/inner/mcp/launcher/import'],
-    ['bare', 'http://127.0.0.1:8080', '/mcp/launcher/import'],
-  ])('%s base reaches core in every call mode', async (_label, baseUrl, expected) => {
-    if (_label === 'default') expect(baseUrl).toBe('https://plainrouter.com/api/v1');
-    const paths: string[] = [];
-    const server = createServer((request, response) => {
-      paths.push(request.url ?? '');
-      request.resume();
-      response.writeHead(401, { 'Content-Type': 'application/json', Connection: 'close' });
-      response.end('{"message":"Unauthenticated."}');
-    });
-    server.listen(0, '127.0.0.1');
-    await once(server, 'listening');
-    const address = server.address();
-    if (!address || typeof address === 'string') throw new Error('Missing capture address');
-    const redirect: typeof fetch = (input, init) => {
-      const request = new Request(input, init);
-      const target = new URL(request.url);
-      expect(target.origin).toBe(new URL(baseUrl).origin);
-      target.protocol = 'http:';
-      target.hostname = '127.0.0.1';
-      target.port = String(address.port);
-      return globalThis.fetch(new Request(target, request));
+describe('creative URL import', () => {
+  it('starts a URL import and parses the 202 pending import response', async () => {
+    const requests: Request[] = [];
+    const pendingImport = {
+      import: {
+        id: '01jtest0000000000000000001',
+        status: 'pending' as const,
+        outcome: null,
+        creative: null,
+        error: null,
+        created_at: '2026-12-05T12:00:00Z',
+        updated_at: '2026-12-05T12:00:00Z',
+      },
     };
-    try {
-      for (const mode of ['configured', 'per-call', 'custom-client']) {
-        configurePlainrouter({ baseUrl: mode === 'configured' ? baseUrl : 'http://127.0.0.1:1', fetch: redirect, signalTrackerSecret: 'loopback' });
-        for (const responseStyle of ['fields', 'data'] as const) {
-          for (const throwOnError of [false, true]) {
-            const result = launcherFileImport({
-              body: { file: new Blob(['image']), source_adset_id: '123', source_ad_id: '456', mode: 'duplicate_adset' },
-              ...(mode === 'per-call' ? { baseUrl } : {}),
-              ...(mode === 'custom-client' ? { client: createClient({ baseUrl, fetch: redirect }) } : {}),
-              responseStyle, throwOnError,
-            });
-            if (throwOnError) await expect(result).rejects.toEqual({ message: 'Unauthenticated.' });
-            else await result;
-          }
-        }
-      }
-      expect(paths).toEqual(Array(12).fill(expected));
-    } finally {
-      await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
-    }
+    const fetchMock = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      requests.push(input instanceof Request ? input : new Request(input, init));
+      return new Response(JSON.stringify(pendingImport), {
+        headers: { 'Content-Type': 'application/json' },
+        status: 202,
+      });
+    });
+    configurePlainrouter({
+      baseUrl: 'https://example.test/api/v1',
+      fetch: fetchMock,
+      signalTrackerSecret: 'creative-writer-test-token',
+    });
+
+    const result = await storeCreativeFromUrl({
+      path: { workspace: 1 },
+      body: {
+        url: 'https://cdn.example.test/ad.jpg',
+        source_ref: 'brief-1',
+        tags: { generator: 'studio-a', generator_job: 'render-42' },
+      },
+    });
+
+    expect(result.response?.status).toBe(202);
+    expect(result.data).toEqual(pendingImport);
+    expect(zStoreCreativeFromUrlResponse.parse(result.data)).toEqual(pendingImport);
+    expect(zCreativeUrlImportRead.parse(result.data)).toEqual(pendingImport);
+    expect(requests).toHaveLength(1);
+    expect(requests[0]?.method).toBe('POST');
+    expect(requests[0]?.url).toBe('https://example.test/api/v1/workspaces/1/admin/creatives/from-url');
+    expect(requests[0]?.headers.get('Authorization')).toBe('Bearer creative-writer-test-token');
+    await expect(requests[0]?.json()).resolves.toEqual({
+      url: 'https://cdn.example.test/ad.jpg',
+      source_ref: 'brief-1',
+      tags: { generator: 'studio-a', generator_job: 'render-42' },
+    });
+  });
+
+  it('reads a creative URL import by id for done and failed states', async () => {
+    const requests: Request[] = [];
+    const doneImport = {
+      import: {
+        id: '01jtest0000000000000000001',
+        status: 'done' as const,
+        outcome: 'created' as const,
+        creative: {
+          id: '01jtest0000000000000000099',
+          fingerprint: 'sha256:abc123',
+          type: 'image' as const,
+          mime_type: 'image/jpeg',
+          byte_size: 4096,
+          width: 1080,
+          height: 1080,
+          aspect_ratio: 1,
+          duration_ms: null,
+          original_filename: 'ad.jpg',
+          source_ref: 'brief-1',
+          tags: { generator: 'studio-a', generator_job: 'render-42' },
+          status: 'draft' as const,
+          created_at: '2026-12-05T12:00:01Z',
+          updated_at: '2026-12-05T12:00:01Z',
+        },
+        error: null,
+        created_at: '2026-12-05T12:00:00Z',
+        updated_at: '2026-12-05T12:00:01Z',
+      },
+    };
+    const failedImport = {
+      import: {
+        id: '01jtest0000000000000000002',
+        status: 'failed' as const,
+        outcome: null,
+        creative: null,
+        error: {
+          code: 'content_byte_cap_exceeded',
+          message: 'The downloaded file exceeded the size limit.',
+        },
+        created_at: '2026-12-05T12:00:00Z',
+        updated_at: '2026-12-05T12:00:02Z',
+      },
+    };
+    const fetchMock = vi.fn<typeof globalThis.fetch>(async (input, init) => {
+      const request = input instanceof Request ? input : new Request(input, init);
+      requests.push(request);
+      const body = request.url.endsWith('/01jtest0000000000000000002') ? failedImport : doneImport;
+      return new Response(JSON.stringify(body), {
+        headers: { 'Content-Type': 'application/json' },
+        status: 200,
+      });
+    });
+    configurePlainrouter({
+      baseUrl: 'https://example.test/api/v1',
+      fetch: fetchMock,
+      signalTrackerSecret: 'creative-reader-test-token',
+    });
+
+    const doneResult = await showCreativeUrlImport({
+      path: { workspace: 1, import: '01jtest0000000000000000001' },
+    });
+    expect(doneResult.response?.status).toBe(200);
+    expect(doneResult.data).toEqual(doneImport);
+    expect(zShowCreativeUrlImportResponse.parse(doneResult.data)).toEqual(doneImport);
+
+    const failedResult = await showCreativeUrlImport({
+      path: { workspace: 1, import: '01jtest0000000000000000002' },
+    });
+    expect(failedResult.response?.status).toBe(200);
+    expect(failedResult.data).toEqual(failedImport);
+    expect(zShowCreativeUrlImportResponse.parse(failedResult.data)).toEqual(failedImport);
+
+    expect(requests.map((request) => [request.method, request.url])).toEqual([
+      ['GET', 'https://example.test/api/v1/workspaces/1/admin/creatives/imports/01jtest0000000000000000001'],
+      ['GET', 'https://example.test/api/v1/workspaces/1/admin/creatives/imports/01jtest0000000000000000002'],
+    ]);
+    expect(requests[0]?.headers.get('Authorization')).toBe('Bearer creative-reader-test-token');
   });
 });

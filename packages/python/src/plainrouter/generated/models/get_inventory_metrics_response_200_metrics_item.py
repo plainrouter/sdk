@@ -35,7 +35,8 @@ class GetInventoryMetricsResponse200MetricsItem:
         inline_link_clicks (int):
         actions (GetInventoryMetricsResponse200MetricsItemActionsType0 | list[Any] | None):
         action_values (GetInventoryMetricsResponse200MetricsItemActionValuesType0 | list[Any] | None):
-        fetched_at (None | str):
+        fetched_at (None | str): When this row was last written from Meta. Freshness is reported by staleness, not this
+            field.
         arrivals (int | None):
         creative_id (None | str):
         generator (None | str):

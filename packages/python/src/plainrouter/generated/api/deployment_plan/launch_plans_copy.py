@@ -8,6 +8,7 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.api_route_not_found import ApiRouteNotFound
 from ...models.error_message import ErrorMessage
+from ...models.launcher_unavailable import LauncherUnavailable
 from ...models.plan_copy_forbidden import PlanCopyForbidden
 from ...models.plan_copy_not_found import PlanCopyNotFound
 from ...models.plan_copy_read import PlanCopyRead
@@ -37,6 +38,7 @@ def _parse_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> (
     ApiRouteNotFound
+    | LauncherUnavailable
     | PlanCopyNotFound
     | ErrorMessage
     | ErrorMessage
@@ -80,20 +82,28 @@ def _parse_response(
 
     if response.status_code == 404:
 
-        def _parse_response_404(data: object) -> ApiRouteNotFound | PlanCopyNotFound:
+        def _parse_response_404(data: object) -> ApiRouteNotFound | LauncherUnavailable | PlanCopyNotFound:
             try:
                 if not isinstance(data, dict):
                     raise TypeError()
-                response_404_type_0 = PlanCopyNotFound.from_dict(data)
+                response_404_type_0 = LauncherUnavailable.from_dict(data)
 
                 return response_404_type_0
             except (TypeError, ValueError, AttributeError, KeyError):
                 pass
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                response_404_type_1 = PlanCopyNotFound.from_dict(data)
+
+                return response_404_type_1
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
             if not isinstance(data, dict):
                 raise TypeError()
-            response_404_type_1 = ApiRouteNotFound.from_dict(data)
+            response_404_type_2 = ApiRouteNotFound.from_dict(data)
 
-            return response_404_type_1
+            return response_404_type_2
 
         response_404 = _parse_response_404(response.json())
 
@@ -150,6 +160,7 @@ def _build_response(
     *, client: AuthenticatedClient | Client, response: httpx.Response
 ) -> Response[
     ApiRouteNotFound
+    | LauncherUnavailable
     | PlanCopyNotFound
     | ErrorMessage
     | ErrorMessage
@@ -174,6 +185,7 @@ def sync_detailed(
     client: AuthenticatedClient,
 ) -> Response[
     ApiRouteNotFound
+    | LauncherUnavailable
     | PlanCopyNotFound
     | ErrorMessage
     | ErrorMessage
@@ -197,7 +209,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[ApiRouteNotFound | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout]
+        Response[ApiRouteNotFound | LauncherUnavailable | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout]
     """
 
     kwargs = _get_kwargs(
@@ -219,6 +231,7 @@ def sync(
     client: AuthenticatedClient,
 ) -> (
     ApiRouteNotFound
+    | LauncherUnavailable
     | PlanCopyNotFound
     | ErrorMessage
     | ErrorMessage
@@ -243,7 +256,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        ApiRouteNotFound | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout
+        ApiRouteNotFound | LauncherUnavailable | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout
     """
 
     return sync_detailed(
@@ -260,6 +273,7 @@ async def asyncio_detailed(
     client: AuthenticatedClient,
 ) -> Response[
     ApiRouteNotFound
+    | LauncherUnavailable
     | PlanCopyNotFound
     | ErrorMessage
     | ErrorMessage
@@ -283,7 +297,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[ApiRouteNotFound | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout]
+        Response[ApiRouteNotFound | LauncherUnavailable | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout]
     """
 
     kwargs = _get_kwargs(
@@ -303,6 +317,7 @@ async def asyncio(
     client: AuthenticatedClient,
 ) -> (
     ApiRouteNotFound
+    | LauncherUnavailable
     | PlanCopyNotFound
     | ErrorMessage
     | ErrorMessage
@@ -327,7 +342,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        ApiRouteNotFound | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout
+        ApiRouteNotFound | LauncherUnavailable | PlanCopyNotFound | ErrorMessage | ErrorMessage | PlanCopyForbidden | PlanCopyRead | PlanCopyRejected | ValidationError | WorkspaceLockTimeout
     """
 
     return (

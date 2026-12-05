@@ -19,11 +19,6 @@ if TYPE_CHECKING:
     from ..models.action_proposal_input_actions_item_type_6 import ActionProposalInputActionsItemType6
     from ..models.action_proposal_input_actions_item_type_7 import ActionProposalInputActionsItemType7
     from ..models.action_proposal_input_actions_item_type_8 import ActionProposalInputActionsItemType8
-    from ..models.action_proposal_input_actions_item_type_9 import ActionProposalInputActionsItemType9
-    from ..models.action_proposal_input_actions_item_type_10 import ActionProposalInputActionsItemType10
-    from ..models.action_proposal_input_actions_item_type_11 import ActionProposalInputActionsItemType11
-    from ..models.action_proposal_input_actions_item_type_12 import ActionProposalInputActionsItemType12
-    from ..models.action_proposal_input_actions_item_type_13 import ActionProposalInputActionsItemType13
     from ..models.action_proposal_input_evidence_item import ActionProposalInputEvidenceItem
 
 
@@ -35,12 +30,9 @@ class ActionProposalInput:
     """
     Attributes:
         actions (list[ActionProposalInputActionsItemType0 | ActionProposalInputActionsItemType1 |
-            ActionProposalInputActionsItemType10 | ActionProposalInputActionsItemType11 |
-            ActionProposalInputActionsItemType12 | ActionProposalInputActionsItemType13 |
             ActionProposalInputActionsItemType2 | ActionProposalInputActionsItemType3 | ActionProposalInputActionsItemType4
             | ActionProposalInputActionsItemType5 | ActionProposalInputActionsItemType6 |
-            ActionProposalInputActionsItemType7 | ActionProposalInputActionsItemType8 |
-            ActionProposalInputActionsItemType9]):
+            ActionProposalInputActionsItemType7 | ActionProposalInputActionsItemType8]):
         rationale (str):
         idempotency_key (str):
         evidence (list[ActionProposalInputEvidenceItem]):
@@ -55,10 +47,6 @@ class ActionProposalInput:
     actions: list[
         ActionProposalInputActionsItemType0
         | ActionProposalInputActionsItemType1
-        | ActionProposalInputActionsItemType10
-        | ActionProposalInputActionsItemType11
-        | ActionProposalInputActionsItemType12
-        | ActionProposalInputActionsItemType13
         | ActionProposalInputActionsItemType2
         | ActionProposalInputActionsItemType3
         | ActionProposalInputActionsItemType4
@@ -66,7 +54,6 @@ class ActionProposalInput:
         | ActionProposalInputActionsItemType6
         | ActionProposalInputActionsItemType7
         | ActionProposalInputActionsItemType8
-        | ActionProposalInputActionsItemType9
     ]
     rationale: str
     idempotency_key: str
@@ -87,11 +74,6 @@ class ActionProposalInput:
         from ..models.action_proposal_input_actions_item_type_5 import ActionProposalInputActionsItemType5
         from ..models.action_proposal_input_actions_item_type_6 import ActionProposalInputActionsItemType6
         from ..models.action_proposal_input_actions_item_type_7 import ActionProposalInputActionsItemType7
-        from ..models.action_proposal_input_actions_item_type_8 import ActionProposalInputActionsItemType8
-        from ..models.action_proposal_input_actions_item_type_9 import ActionProposalInputActionsItemType9
-        from ..models.action_proposal_input_actions_item_type_10 import ActionProposalInputActionsItemType10
-        from ..models.action_proposal_input_actions_item_type_11 import ActionProposalInputActionsItemType11
-        from ..models.action_proposal_input_actions_item_type_12 import ActionProposalInputActionsItemType12
 
         actions = []
         for actions_item_data in self.actions:
@@ -111,16 +93,6 @@ class ActionProposalInput:
             elif isinstance(actions_item_data, ActionProposalInputActionsItemType6):
                 actions_item = actions_item_data.to_dict()
             elif isinstance(actions_item_data, ActionProposalInputActionsItemType7):
-                actions_item = actions_item_data.to_dict()
-            elif isinstance(actions_item_data, ActionProposalInputActionsItemType8):
-                actions_item = actions_item_data.to_dict()
-            elif isinstance(actions_item_data, ActionProposalInputActionsItemType9):
-                actions_item = actions_item_data.to_dict()
-            elif isinstance(actions_item_data, ActionProposalInputActionsItemType10):
-                actions_item = actions_item_data.to_dict()
-            elif isinstance(actions_item_data, ActionProposalInputActionsItemType11):
-                actions_item = actions_item_data.to_dict()
-            elif isinstance(actions_item_data, ActionProposalInputActionsItemType12):
                 actions_item = actions_item_data.to_dict()
             else:
                 actions_item = actions_item_data.to_dict()
@@ -179,11 +151,6 @@ class ActionProposalInput:
         from ..models.action_proposal_input_actions_item_type_6 import ActionProposalInputActionsItemType6
         from ..models.action_proposal_input_actions_item_type_7 import ActionProposalInputActionsItemType7
         from ..models.action_proposal_input_actions_item_type_8 import ActionProposalInputActionsItemType8
-        from ..models.action_proposal_input_actions_item_type_9 import ActionProposalInputActionsItemType9
-        from ..models.action_proposal_input_actions_item_type_10 import ActionProposalInputActionsItemType10
-        from ..models.action_proposal_input_actions_item_type_11 import ActionProposalInputActionsItemType11
-        from ..models.action_proposal_input_actions_item_type_12 import ActionProposalInputActionsItemType12
-        from ..models.action_proposal_input_actions_item_type_13 import ActionProposalInputActionsItemType13
         from ..models.action_proposal_input_evidence_item import ActionProposalInputEvidenceItem
 
         d = dict(src_dict)
@@ -196,10 +163,6 @@ class ActionProposalInput:
             ) -> (
                 ActionProposalInputActionsItemType0
                 | ActionProposalInputActionsItemType1
-                | ActionProposalInputActionsItemType10
-                | ActionProposalInputActionsItemType11
-                | ActionProposalInputActionsItemType12
-                | ActionProposalInputActionsItemType13
                 | ActionProposalInputActionsItemType2
                 | ActionProposalInputActionsItemType3
                 | ActionProposalInputActionsItemType4
@@ -207,7 +170,6 @@ class ActionProposalInput:
                 | ActionProposalInputActionsItemType6
                 | ActionProposalInputActionsItemType7
                 | ActionProposalInputActionsItemType8
-                | ActionProposalInputActionsItemType9
             ):
                 try:
                     if not isinstance(data, dict):
@@ -273,51 +235,11 @@ class ActionProposalInput:
                     return actions_item_type_7
                 except (TypeError, ValueError, AttributeError, KeyError):
                     pass
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    actions_item_type_8 = ActionProposalInputActionsItemType8.from_dict(data)
-
-                    return actions_item_type_8
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    actions_item_type_9 = ActionProposalInputActionsItemType9.from_dict(data)
-
-                    return actions_item_type_9
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    actions_item_type_10 = ActionProposalInputActionsItemType10.from_dict(data)
-
-                    return actions_item_type_10
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    actions_item_type_11 = ActionProposalInputActionsItemType11.from_dict(data)
-
-                    return actions_item_type_11
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
-                try:
-                    if not isinstance(data, dict):
-                        raise TypeError()
-                    actions_item_type_12 = ActionProposalInputActionsItemType12.from_dict(data)
-
-                    return actions_item_type_12
-                except (TypeError, ValueError, AttributeError, KeyError):
-                    pass
                 if not isinstance(data, dict):
                     raise TypeError()
-                actions_item_type_13 = ActionProposalInputActionsItemType13.from_dict(data)
+                actions_item_type_8 = ActionProposalInputActionsItemType8.from_dict(data)
 
-                return actions_item_type_13
+                return actions_item_type_8
 
             actions_item = _parse_actions_item(actions_item_data)
 

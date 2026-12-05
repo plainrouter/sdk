@@ -2,7 +2,7 @@ from enum import Enum
 
 
 class ActionProposalInputActionsItemType7Type(str, Enum):
-    CREATE_CAMPAIGN = "create_campaign"
+    UPLOAD_ASSET = "upload_asset"
 
     def __str__(self) -> str:
         return str(self.value)

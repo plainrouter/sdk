@@ -15,8 +15,10 @@ from ..models.action_read_item_type import ActionReadItemType
 from ..types import UNSET, Unset
 
 if TYPE_CHECKING:
+    from ..models.action_copy_result import ActionCopyResult
     from ..models.action_current_disposition import ActionCurrentDisposition
     from ..models.action_policy_result import ActionPolicyResult
+    from ..models.action_read_item_automation_context import ActionReadItemAutomationContext
     from ..models.action_read_item_counted_evidence_type_0 import ActionReadItemCountedEvidenceType0
     from ..models.action_read_item_evidence_type_0 import ActionReadItemEvidenceType0
     from ..models.action_read_item_evidence_type_1 import ActionReadItemEvidenceType1
@@ -49,6 +51,9 @@ class ActionReadItem:
         policy_reasons (list[str]):
         policy_result (ActionPolicyResult | None):
         policy_results (list[ActionPolicyResult]):
+        automation_context (ActionReadItemAutomationContext | Unset): Frozen automation turn-on authorization, revision,
+            check, slot, item, condition snapshot hash, freshness and operation key. Present for automation runs.
+        copy_result (ActionCopyResult | None | Unset):
         counted_evidence (ActionReadItemCountedEvidenceType0 | None | Unset): Frozen proposal-time target figures over
             completed account-local dates. Purchase values are decimal strings in the account currency; counted values in
             other currencies are excluded and never converted. Null means figures were not captured. Display only; never an
@@ -80,12 +85,15 @@ class ActionReadItem:
     policy_reasons: list[str]
     policy_result: ActionPolicyResult | None
     policy_results: list[ActionPolicyResult]
+    automation_context: ActionReadItemAutomationContext | Unset = UNSET
+    copy_result: ActionCopyResult | None | Unset = UNSET
     counted_evidence: ActionReadItemCountedEvidenceType0 | None | Unset = UNSET
     proposer: ActionReadItemProposer | Unset = UNSET
     evidence: ActionReadItemEvidenceType0 | ActionReadItemEvidenceType1 | ActionReadItemEvidenceType2 | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
+        from ..models.action_copy_result import ActionCopyResult
         from ..models.action_policy_result import ActionPolicyResult
         from ..models.action_read_item_counted_evidence_type_0 import ActionReadItemCountedEvidenceType0
         from ..models.action_read_item_evidence_type_0 import ActionReadItemEvidenceType0
@@ -144,6 +152,18 @@ class ActionReadItem:
             policy_results_item = policy_results_item_data.to_dict()
             policy_results.append(policy_results_item)
 
+        automation_context: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.automation_context, Unset):
+            automation_context = self.automation_context.to_dict()
+
+        copy_result: dict[str, Any] | None | Unset
+        if isinstance(self.copy_result, Unset):
+            copy_result = UNSET
+        elif isinstance(self.copy_result, ActionCopyResult):
+            copy_result = self.copy_result.to_dict()
+        else:
+            copy_result = self.copy_result
+
         counted_evidence: dict[str, Any] | None | Unset
         if isinstance(self.counted_evidence, Unset):
             counted_evidence = UNSET
@@ -188,6 +208,10 @@ class ActionReadItem:
                 "policy_results": policy_results,
             }
         )
+        if automation_context is not UNSET:
+            field_dict["automation_context"] = automation_context
+        if copy_result is not UNSET:
+            field_dict["copy_result"] = copy_result
         if counted_evidence is not UNSET:
             field_dict["counted_evidence"] = counted_evidence
         if proposer is not UNSET:
@@ -199,8 +223,10 @@ class ActionReadItem:
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.action_copy_result import ActionCopyResult
         from ..models.action_current_disposition import ActionCurrentDisposition
         from ..models.action_policy_result import ActionPolicyResult
+        from ..models.action_read_item_automation_context import ActionReadItemAutomationContext
         from ..models.action_read_item_counted_evidence_type_0 import ActionReadItemCountedEvidenceType0
         from ..models.action_read_item_evidence_type_0 import ActionReadItemEvidenceType0
         from ..models.action_read_item_evidence_type_1 import ActionReadItemEvidenceType1
@@ -321,6 +347,30 @@ class ActionReadItem:
 
             policy_results.append(policy_results_item)
 
+        _automation_context = d.pop("automation_context", UNSET)
+        automation_context: ActionReadItemAutomationContext | Unset
+        if isinstance(_automation_context, Unset):
+            automation_context = UNSET
+        else:
+            automation_context = ActionReadItemAutomationContext.from_dict(_automation_context)
+
+        def _parse_copy_result(data: object) -> ActionCopyResult | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                copy_result_type_0 = ActionCopyResult.from_dict(data)
+
+                return copy_result_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            return cast(ActionCopyResult | None | Unset, data)
+
+        copy_result = _parse_copy_result(d.pop("copy_result", UNSET))
+
         def _parse_counted_evidence(data: object) -> ActionReadItemCountedEvidenceType0 | None | Unset:
             if data is None:
                 return data
@@ -391,6 +441,8 @@ class ActionReadItem:
             policy_reasons=policy_reasons,
             policy_result=policy_result,
             policy_results=policy_results,
+            automation_context=automation_context,
+            copy_result=copy_result,
             counted_evidence=counted_evidence,
             proposer=proposer,
             evidence=evidence,

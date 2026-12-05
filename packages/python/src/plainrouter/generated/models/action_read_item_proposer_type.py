@@ -3,6 +3,7 @@ from enum import Enum
 
 class ActionReadItemProposerType(str, Enum):
     AGENT = "agent"
+    AUTOMATION = "automation"
     SYSTEM = "system"
     USER = "user"
 

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- `store_creative_from_url` (`POST /workspaces/{workspace}/admin/creatives/from-url`) now returns HTTP 202 with `CreativeUrlImportRead` (`import_.id`, `status`, `outcome`, `creative`, `error`, `created_at`, `updated_at`) instead of HTTP 201 with a creative. Call `show_creative_url_import` (`GET /workspaces/{workspace}/admin/creatives/imports/{import}`) with the returned `import_.id` until `status` is `done` or `failed`.
+- Synchronized the vendored OpenAPI description with the live API, adding `show_creative_url_import`, workspace/audit/reporting endpoints, and removing retired sandbox, ad-test, and `/mcp/launcher/import` routes and retired `ActionProposalInput` action types.
+
 ## 0.10.1 (2026-10-17)
 
 - Fix launcher import so it reaches the route core serves; it previously returned 404 for every caller using the default base.

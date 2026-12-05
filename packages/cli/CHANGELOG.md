@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- Through the SDK dependency, `storeCreativeFromUrl` (`POST /workspaces/{workspace}/admin/creatives/from-url`) now returns HTTP 202 with `CreativeUrlImportRead` instead of HTTP 201 with a creative, and `showCreativeUrlImport` (`GET /workspaces/{workspace}/admin/creatives/imports/{import}`) reads the import back by ID. These changes come through the SDK dependency and add no CLI commands.
+
 ## 0.10.1 (2026-10-17)
 
 - Fix launcher import through the SDK dependency so it reaches the route core serves; it previously returned 404 for every caller using the default base.

@@ -21,6 +21,21 @@ describe('generated response schemas', () => {
         id: null,
         workspace_id: 1,
         execution_mode: 'full',
+        agent_mode: 'full',
+        auto_permissions: {
+          pause: true,
+          activate_ad: false,
+          activate_campaign_or_ad_set: false,
+          lower_budget: true,
+          raise_budget: false,
+          upload_image: true,
+          create_paused_ad: true,
+          create_or_duplicate_ad_set: false,
+          create_campaign: false,
+          create_automation: false,
+          edit_automation: false,
+          turn_on_automation: false,
+        },
         outcome_check_after_hours: 24,
         anomaly_threshold_percent: '20.00',
       },
@@ -148,10 +163,10 @@ describe('generated response schemas', () => {
         params: {},
         rationale: 'Pause the ad.',
       }, {
-        type: 'set_status' as const,
+        type: 'duplicate_ad_with_creative' as const,
         target_entity: { type: 'ad' as const, id: '789' },
-        params: { status: 'paused' as const },
-        rationale: 'Pause the ad.',
+        params: { asset_id: 'image:asset-123', status: 'paused' as const },
+        rationale: 'Duplicate the ad with the creative.',
       }],
       rationale: 'Apply the requested changes.',
       idempotency_key: 'closed-request-test',
@@ -223,7 +238,7 @@ describe('generated response schemas', () => {
       ...proposal,
       actions: [{
         ...proposal.actions[2]!,
-        params: { status: 'paused' as const, Status: 'paused' },
+        params: { asset_id: 'image:asset-123', status: 'paused' as const, Status: 'paused' },
       }],
     };
     const caseVariantResult = zActionProposalInput.safeParse(caseVariant);
@@ -237,7 +252,7 @@ describe('generated response schemas', () => {
       ...proposal,
       actions: [{
         ...proposal.actions[2]!,
-        params: { status: 'paused' as const, statuz: 'paused' },
+        params: { asset_id: 'image:asset-123', status: 'paused' as const, statuz: 'paused' },
       }],
     });
     expect(extraStatusParamResult.success).toBe(false);

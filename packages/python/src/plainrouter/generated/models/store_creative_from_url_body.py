@@ -22,8 +22,7 @@ class StoreCreativeFromUrlBody:
         url (str): Vetted HTTPS URL to fetch; private addresses and unsafe redirects are refused.
         tags (StoreCreativeFromUrlBodyTags | Unset): Optional flat map of at most 32 string tags; reserved keys count
             toward the cap. For a creative from an outside tool, set generator and generator_job, plus parent_creative for a
-            variation. Values are stored unchanged. PlainRouter’s own creative tools will set these on every creative they
-            make; intake performs no generation, rendering or scoring.
+            variation. Values are stored unchanged; intake performs no generation, rendering or scoring.
         source_ref (None | str | Unset):
     """
 

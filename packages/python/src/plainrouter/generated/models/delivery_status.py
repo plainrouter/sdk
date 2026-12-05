@@ -13,6 +13,7 @@ class DeliveryStatus(str, Enum):
     SENT = "sent"
     SKIPPEDCONSENT = "skipped:consent"
     SKIPPEDDUPLICATE = "skipped:duplicate"
+    SKIPPEDLIFECYCLE = "skipped:lifecycle"
     SKIPPEDNO_DESTINATION = "skipped:no_destination"
 
     def __str__(self) -> str:

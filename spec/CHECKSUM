@@ -1,6 +1,4 @@
-sha256: f2dbc5c55743651c5b466f7b4ff9adc546230169c6e1d27f92d4341166525ca9
+sha256: 858f8404158492655982e0ff138034df6d1dd9d3b77f12873fd7c75a4a788828
 info.version: 0.5.0
-date: 2026-10-17
+date: 2026-12-05
 source: https://plainrouter.com/openapi.json
-source.commit: 6d7e7477fc5cd3a603da0c4e9103c87323245887
-source.repository: https://github.com/bursteri/plainrouter.git

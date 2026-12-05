@@ -2,7 +2,7 @@ from enum import Enum
 
 
 class ActionProposalInputActionsItemType4Type(str, Enum):
-    REPLACE_CREATIVE = "replace_creative"
+    CREATE_CAMPAIGN = "create_campaign"
 
     def __str__(self) -> str:
         return str(self.value)

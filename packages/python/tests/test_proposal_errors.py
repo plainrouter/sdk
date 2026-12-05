@@ -18,10 +18,8 @@ from plainrouter.generated.models import (
     ActionProposalInput,
     ActionProposalInputActionsItemType0Params,
     ActionProposalInputActionsItemType2Params,
-    ActionProposalInputActionsItemType12Params,
-    ActionProposalInputActionsItemType12ParamsStatus,
-    ActionProposalInputActionsItemType13Params,
-    ActionProposalInputActionsItemType13ParamsStatus,
+    ActionProposalInputActionsItemType8Params,
+    ActionProposalInputActionsItemType8ParamsStatus,
     ActionProposalInputEvidenceItem,
     ActionProposalInputEvidenceItemSourceTool,
     ActionProposalInputTargetSource,
@@ -215,18 +213,11 @@ async def _assert_closed_request_behavior() -> None:
             "New_daily_budget_minor",
         ),
         (
-            ActionProposalInputActionsItemType12Params,
-            {"status": "paused"},
-            {"status": ActionProposalInputActionsItemType12ParamsStatus.PAUSED},
-            "state",
-            "Status",
-        ),
-        (
-            ActionProposalInputActionsItemType13Params,
+            ActionProposalInputActionsItemType8Params,
             {"asset_id": "asset-1", "status": "paused", "name_suffix": " Copy"},
             {
                 "asset_id": "asset-1",
-                "status": ActionProposalInputActionsItemType13ParamsStatus.PAUSED,
+                "status": ActionProposalInputActionsItemType8ParamsStatus.PAUSED,
                 "name_suffix": " Copy",
             },
             "asset_idd",
@@ -290,20 +281,12 @@ async def _assert_closed_request_behavior() -> None:
             "/anyOf/0/properties/params",
         ),
         (
-            "set_status",
-            {"status": "paused"},
-            "state",
-            "Status",
-            "ActionProposalInput.actions[].params",
-            "/anyOf/12/properties/params",
-        ),
-        (
             "duplicate_ad_with_creative",
             {"asset_id": "asset-1", "status": "paused", "name_suffix": " Copy"},
             "asset_idd",
             "Asset_id",
             "ActionProposalInput.actions[].params",
-            "/anyOf/13/properties/params",
+            "/anyOf/8/properties/params",
         ),
     ]
     invalid_bodies: list[tuple[str, dict[str, Any], str, str]] = []
@@ -420,20 +403,20 @@ async def _assert_closed_request_behavior() -> None:
             {
                 "actions": [
                     {
-                        "type": "set_status",
+                        "type": "duplicate_ad_with_creative",
                         "target_entity": {"type": "ad", "id": "ad-1"},
-                        "params": {"status": "paused"},
-                        "rationale": "Pause this ad.",
+                        "params": {"asset_id": "asset-1", "status": "paused"},
+                        "rationale": "Duplicate this ad.",
                     }
                 ],
                 "evidence": [],
-                "rationale": "Pause the ad.",
+                "rationale": "Duplicate the ad.",
                 "idempotency_key": "documented-key-test",
                 "target_source": "human_supplied",
             }
         )
         kwargs = actions_api_propose._get_kwargs(1, body=documented_body)
-        assert kwargs["json"]["actions"][0]["params"] == {"status": "paused"}
+        assert kwargs["json"]["actions"][0]["params"] == {"asset_id": "asset-1", "status": "paused"}
 
         open_body = ActionProposalInput.from_dict(
             {

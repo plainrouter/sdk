@@ -7,8 +7,12 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..models.cookie_declaration_scan_status import CookieDeclarationScanStatus
+
 if TYPE_CHECKING:
     from ..models.cookie_declaration_categories import CookieDeclarationCategories
+    from ..models.cookie_declaration_coverage import CookieDeclarationCoverage
+    from ..models.cookie_declaration_scans_item import CookieDeclarationScansItem
 
 
 T = TypeVar("T", bound="CookieDeclaration")
@@ -21,10 +25,17 @@ class CookieDeclaration:
         scan_date (datetime.datetime | None): Date of the latest completed scan; null when no scan has completed.
             Blocked and failed scans do not replace it.
         categories (CookieDeclarationCategories):
+        scan_status (CookieDeclarationScanStatus): Unknown if any hostname lacks a successful scan; stale after one
+            month or a newer unsuccessful attempt.
+        scans (list[CookieDeclarationScansItem]):
+        coverage (CookieDeclarationCoverage):
     """
 
     scan_date: datetime.datetime | None
     categories: CookieDeclarationCategories
+    scan_status: CookieDeclarationScanStatus
+    scans: list[CookieDeclarationScansItem]
+    coverage: CookieDeclarationCoverage
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -36,12 +47,24 @@ class CookieDeclaration:
 
         categories = self.categories.to_dict()
 
+        scan_status = self.scan_status.value
+
+        scans = []
+        for scans_item_data in self.scans:
+            scans_item = scans_item_data.to_dict()
+            scans.append(scans_item)
+
+        coverage = self.coverage.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
             {
                 "scan_date": scan_date,
                 "categories": categories,
+                "scan_status": scan_status,
+                "scans": scans,
+                "coverage": coverage,
             }
         )
 
@@ -50,6 +73,8 @@ class CookieDeclaration:
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
         from ..models.cookie_declaration_categories import CookieDeclarationCategories
+        from ..models.cookie_declaration_coverage import CookieDeclarationCoverage
+        from ..models.cookie_declaration_scans_item import CookieDeclarationScansItem
 
         d = dict(src_dict)
 
@@ -70,9 +95,23 @@ class CookieDeclaration:
 
         categories = CookieDeclarationCategories.from_dict(d.pop("categories"))
 
+        scan_status = CookieDeclarationScanStatus(d.pop("scan_status"))
+
+        scans = []
+        _scans = d.pop("scans")
+        for scans_item_data in _scans:
+            scans_item = CookieDeclarationScansItem.from_dict(scans_item_data)
+
+            scans.append(scans_item)
+
+        coverage = CookieDeclarationCoverage.from_dict(d.pop("coverage"))
+
         cookie_declaration = cls(
             scan_date=scan_date,
             categories=categories,
+            scan_status=scan_status,
+            scans=scans,
+            coverage=coverage,
         )
 
         cookie_declaration.additional_properties = d

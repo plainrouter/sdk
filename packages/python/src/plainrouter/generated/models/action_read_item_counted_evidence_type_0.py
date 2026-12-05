@@ -6,7 +6,12 @@ from typing import TYPE_CHECKING, Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 if TYPE_CHECKING:
+    from ..models.action_read_item_counted_evidence_type_0_conversion_definition import (
+        ActionReadItemCountedEvidenceType0ConversionDefinition,
+    )
     from ..models.action_read_item_counted_evidence_type_0_counted import ActionReadItemCountedEvidenceType0Counted
     from ..models.action_read_item_counted_evidence_type_0_coverage import ActionReadItemCountedEvidenceType0Coverage
     from ..models.action_read_item_counted_evidence_type_0_meta_reported import (
@@ -32,10 +37,13 @@ class ActionReadItemCountedEvidenceType0:
             captured_at (str):
             window (ActionReadItemCountedEvidenceType0WindowType0 | None):
             currency (None | str):
-            currency_note (str):
+            currency_note (str): Meta reports inline link clicks and its attributed website purchases; Plainrouter counts
+                arrivals and purchases it recorded, with purchases only from coverage.purchases.since. Money is in major units
+                of the ad account currency; counted values in other currencies are not included.
             meta_reported (ActionReadItemCountedEvidenceType0MetaReported):
             counted (ActionReadItemCountedEvidenceType0Counted):
             coverage (ActionReadItemCountedEvidenceType0Coverage):
+            conversion_definition (ActionReadItemCountedEvidenceType0ConversionDefinition | Unset):
     """
 
     target: ActionReadItemCountedEvidenceType0Target
@@ -46,6 +54,7 @@ class ActionReadItemCountedEvidenceType0:
     meta_reported: ActionReadItemCountedEvidenceType0MetaReported
     counted: ActionReadItemCountedEvidenceType0Counted
     coverage: ActionReadItemCountedEvidenceType0Coverage
+    conversion_definition: ActionReadItemCountedEvidenceType0ConversionDefinition | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -74,6 +83,10 @@ class ActionReadItemCountedEvidenceType0:
 
         coverage = self.coverage.to_dict()
 
+        conversion_definition: dict[str, Any] | Unset = UNSET
+        if not isinstance(self.conversion_definition, Unset):
+            conversion_definition = self.conversion_definition.to_dict()
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -88,11 +101,16 @@ class ActionReadItemCountedEvidenceType0:
                 "coverage": coverage,
             }
         )
+        if conversion_definition is not UNSET:
+            field_dict["conversion_definition"] = conversion_definition
 
         return field_dict
 
     @classmethod
     def from_dict(cls: type[T], src_dict: Mapping[str, Any]) -> T:
+        from ..models.action_read_item_counted_evidence_type_0_conversion_definition import (
+            ActionReadItemCountedEvidenceType0ConversionDefinition,
+        )
         from ..models.action_read_item_counted_evidence_type_0_counted import ActionReadItemCountedEvidenceType0Counted
         from ..models.action_read_item_counted_evidence_type_0_coverage import (
             ActionReadItemCountedEvidenceType0Coverage,
@@ -140,6 +158,15 @@ class ActionReadItemCountedEvidenceType0:
 
         coverage = ActionReadItemCountedEvidenceType0Coverage.from_dict(d.pop("coverage"))
 
+        _conversion_definition = d.pop("conversion_definition", UNSET)
+        conversion_definition: ActionReadItemCountedEvidenceType0ConversionDefinition | Unset
+        if isinstance(_conversion_definition, Unset):
+            conversion_definition = UNSET
+        else:
+            conversion_definition = ActionReadItemCountedEvidenceType0ConversionDefinition.from_dict(
+                _conversion_definition
+            )
+
         action_read_item_counted_evidence_type_0 = cls(
             target=target,
             captured_at=captured_at,
@@ -149,6 +176,7 @@ class ActionReadItemCountedEvidenceType0:
             meta_reported=meta_reported,
             counted=counted,
             coverage=coverage,
+            conversion_definition=conversion_definition,
         )
 
         action_read_item_counted_evidence_type_0.additional_properties = d

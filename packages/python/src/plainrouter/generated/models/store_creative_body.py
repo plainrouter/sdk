@@ -25,8 +25,7 @@ class StoreCreativeBody:
         file (File): JPEG, PNG, MP4 or QuickTime bytes, at most 4 GiB.
         tags (StoreCreativeBodyTags | Unset): Optional flat map of at most 32 string tags; reserved keys count toward
             the cap. For a creative from an outside tool, set generator and generator_job, plus parent_creative for a
-            variation. Values are stored unchanged. PlainRouter’s own creative tools will set these on every creative they
-            make; intake performs no generation, rendering or scoring.
+            variation. Values are stored unchanged; intake performs no generation, rendering or scoring.
         source_ref (None | str | Unset):
     """
 
