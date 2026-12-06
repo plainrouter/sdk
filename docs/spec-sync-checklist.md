@@ -19,3 +19,12 @@ unmerged until Robin countersigns it.
 - [ ] Confirm all required CI checks are green.
 
 Robin countersign: ____________________
+
+## Regenerating SDK packages on GitHub
+
+After updating `spec/openapi.json` and `spec/CHECKSUM` on a branch, you can regenerate the SDK packages on GitHub instead of running every language toolchain locally:
+
+1. Open **Actions → Regenerate SDK packages → Run workflow** (or run `gh workflow run regenerate.yml --ref main -f branch=<branch> -f expected_spec_sha256=<sha256>`).
+2. Set `branch` to the branch whose packages should be regenerated (defaults to `main`) and optionally set `expected_spec_sha256` to verify `spec/openapi.json` against the expected digest before generation starts.
+3. The workflow runs with read-only repository permissions and uploads a single `regenerate-<branch>` artifact (retained for 7 days) containing `regenerate.patch` and `regenerate.stat`, along with a job summary showing the diff stat. An empty `regenerate.patch` means there is no drift.
+4. Download the artifact, review `regenerate.stat` and `regenerate.patch`, apply the patch locally (for example, `git apply regenerate.patch`), and commit and push the changes yourself so the normal CI checks run on the pull request.

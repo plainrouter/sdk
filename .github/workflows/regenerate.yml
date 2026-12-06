@@ -1,0 +1,187 @@
+name: Regenerate SDK packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: Branch whose SDK packages are regenerated
+        required: true
+        default: main
+        type: string
+      expected_spec_sha256:
+        description: Optional expected SHA-256 of spec/openapi.json
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ inputs.branch }}
+  cancel-in-progress: false
+
+jobs:
+  regenerate:
+    name: Regenerate SDK packages
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ inputs.branch }}
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - name: Verify vendored OpenAPI contract
+        id: spec
+        env:
+          EXPECTED_SPEC_SHA256: ${{ inputs.expected_spec_sha256 }}
+        run: |
+          node scripts/verify-spec.mjs
+          actual_sha256="$(sha256sum spec/openapi.json | awk '{print $1}')"
+          checksum_sha256="$(awk -F': ' '$1 == "sha256" {print $2; exit}' spec/CHECKSUM)"
+          if [[ -z "$checksum_sha256" || "$actual_sha256" != "$checksum_sha256" ]]; then
+            echo "Error: spec/openapi.json sha256 ($actual_sha256) does not match spec/CHECKSUM ($checksum_sha256)." >&2
+            exit 1
+          fi
+          if [[ -n "$EXPECTED_SPEC_SHA256" ]]; then
+            expected="${EXPECTED_SPEC_SHA256,,}"
+            if [[ "$actual_sha256" != "$expected" ]]; then
+              echo "Error: spec/openapi.json sha256 ($actual_sha256) does not match expected_spec_sha256 ($EXPECTED_SPEC_SHA256)." >&2
+              exit 1
+            fi
+          fi
+          echo "sha256=${actual_sha256}" >> "$GITHUB_OUTPUT"
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: '3.11.16'
+          cache: pip
+          cache-dependency-path: packages/python/requirements*.txt
+
+      - name: Set up Ruby
+        uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # master, 2026-08-27
+        with:
+          ruby-version: '3.4'
+          bundler-cache: true
+          working-directory: packages/ruby
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.4'
+          coverage: none
+          tools: composer:v2
+
+      - name: Set up Java
+        uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Read OpenAPI Generator metadata
+        id: generator-meta
+        run: echo "cache-key=$(scripts/ensure-openapi-generator.sh --print-cache-key)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore OpenAPI Generator cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/plainrouter-openapi-generator
+          key: ${{ steps.generator-meta.outputs.cache-key }}
+
+      - name: Ensure OpenAPI Generator jar
+        env:
+          GENERATOR_CACHE: ${{ runner.temp }}/plainrouter-openapi-generator
+        run: scripts/ensure-openapi-generator.sh
+
+      - name: Verify pinned npm
+        run: test "$(corepack npm --version)" = "11.19.0"
+
+      - name: Install Node.js dependencies
+        run: corepack npm ci
+
+      - name: Install pinned Python dependencies
+        working-directory: packages/python
+        run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
+
+      - name: Install PHP dependencies
+        working-directory: packages/php
+        run: composer install --no-interaction --no-progress
+
+      # @plainrouter/cli consumes @plainrouter/sdk directly and has no checked-in generated files.
+      - name: Regenerate TypeScript SDK
+        run: corepack npm run generate
+
+      - name: Regenerate Python SDK
+        run: scripts/generate-python.sh
+
+      - name: Regenerate Ruby SDK
+        env:
+          GENERATOR_CACHE: ${{ runner.temp }}/plainrouter-openapi-generator
+        run: |
+          ruby_work="$(mktemp -d "${TMPDIR:-/tmp}/plainrouter-ruby-regenerate.XXXXXX")"
+          trap 'rm -rf "$ruby_work"' EXIT
+          scripts/generate-ruby.sh "$ruby_work"
+          rm -rf packages/ruby/lib/plainrouter/openapi
+          cp -R "$ruby_work/lib/plainrouter/openapi" packages/ruby/lib/plainrouter/openapi
+          cp "$ruby_work/lib/plainrouter/openapi.rb" packages/ruby/lib/plainrouter/openapi.rb
+          cp "$ruby_work/lib/plainrouter/integer_input_fields.json" packages/ruby/lib/plainrouter/integer_input_fields.json
+          cp "$ruby_work/lib/plainrouter/closed_input_objects.json" packages/ruby/lib/plainrouter/closed_input_objects.json
+
+      - name: Regenerate PHP SDK
+        env:
+          GENERATOR_CACHE: ${{ runner.temp }}/plainrouter-openapi-generator
+        run: scripts/generate-php.sh packages/php
+
+      - name: Build regeneration patch
+        id: patch
+        env:
+          BRANCH: ${{ inputs.branch }}
+        run: |
+          git add -A
+          git diff --cached --binary > regenerate.patch
+          git diff --cached --stat > regenerate.stat
+          safe_branch="$(printf '%s' "$BRANCH" | tr '/\\:"<>|*?' '-' | tr -d '\r\n')"
+          echo "artifact-name=regenerate-${safe_branch}" >> "$GITHUB_OUTPUT"
+          if [[ -s regenerate.patch ]]; then
+            echo "has-changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Upload regeneration patch artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ steps.patch.outputs.artifact-name }}
+          path: |
+            regenerate.patch
+            regenerate.stat
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Write job summary
+        env:
+          BRANCH: ${{ inputs.branch }}
+          ARTIFACT_NAME: ${{ steps.patch.outputs.artifact-name }}
+          SPEC_SHA256: ${{ steps.spec.outputs.sha256 }}
+          HAS_CHANGES: ${{ steps.patch.outputs.has-changes }}
+        run: |
+          {
+            printf '## SDK regeneration summary\n\n'
+            printf -- "- Branch: \`%s\`\n" "$BRANCH"
+            printf -- "- Spec SHA-256: \`%s\`\n" "$SPEC_SHA256"
+            printf -- "- Artifact: \`%s\`\n\n" "$ARTIFACT_NAME"
+            if [[ "$HAS_CHANGES" == "true" ]]; then
+              printf "\`\`\`text\n"
+              cat regenerate.stat
+              printf "\`\`\`\n"
+            else
+              printf "No drift: \`regenerate.patch\` is empty.\n"
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
