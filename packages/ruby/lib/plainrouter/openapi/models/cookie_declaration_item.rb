@@ -19,13 +19,30 @@ module PlainRouter::OpenAPI
 
     attr_accessor :provider_domain
 
+    # Hostname projection only: catalog provider name or Plainrouter; null means use provider_domain.
+    attr_accessor :provider_name
+
+    # Hostname projection only: observed session/persistent state wins over catalog retention. Observed session cookies use Session; persistent cookies reject session-only catalog retention. Otherwise catalog retention or documented Plainrouter/storage duration. Null when unknown; expiry remains the observed date or legacy description.
+    attr_accessor :duration
+
+    # Hostname projection only: distinguishes HTTP cookies, local storage and session storage.
+    attr_accessor :type
+
     attr_accessor :party
 
-    # Observed UTC expiry date, Session, or Until removed.
+    # Observed UTC expiry date, Session, Until removed, or a documented conditional duration.
     attr_accessor :expiry
 
     # Purpose from the Open Cookie Database, where available.
     attr_accessor :purpose
+
+    # Scan observations use before_consent or after_accept; missing or invalid phases default to before_consent. Only documented transmission-gated Plainrouter entries use when_allowed, depending on the applicable consent policy.
+    attr_accessor :consent_phase
+
+    attr_accessor :source
+
+    # Conditions under which a documented Plainrouter entry is used.
+    attr_accessor :condition
 
     class EnumAttributeValidator
       attr_reader :datatype
@@ -54,9 +71,15 @@ module PlainRouter::OpenAPI
       {
         :'name' => :'name',
         :'provider_domain' => :'provider_domain',
+        :'provider_name' => :'provider_name',
+        :'duration' => :'duration',
+        :'type' => :'type',
         :'party' => :'party',
         :'expiry' => :'expiry',
-        :'purpose' => :'purpose'
+        :'purpose' => :'purpose',
+        :'consent_phase' => :'consent_phase',
+        :'source' => :'source',
+        :'condition' => :'condition'
       }
     end
 
@@ -75,16 +98,25 @@ module PlainRouter::OpenAPI
       {
         :'name' => :'String',
         :'provider_domain' => :'String',
+        :'provider_name' => :'String',
+        :'duration' => :'String',
+        :'type' => :'String',
         :'party' => :'String',
         :'expiry' => :'String',
-        :'purpose' => :'String'
+        :'purpose' => :'String',
+        :'consent_phase' => :'String',
+        :'source' => :'String',
+        :'condition' => :'String'
       }
     end
 
     # List of attributes with nullable: true
     def self.openapi_nullable
       Set.new([
-        :'purpose'
+        :'provider_name',
+        :'duration',
+        :'purpose',
+        :'condition'
       ])
     end
 
@@ -116,6 +148,18 @@ module PlainRouter::OpenAPI
         self.provider_domain = nil
       end
 
+      if attributes.key?(:'provider_name')
+        self.provider_name = attributes[:'provider_name']
+      end
+
+      if attributes.key?(:'duration')
+        self.duration = attributes[:'duration']
+      end
+
+      if attributes.key?(:'type')
+        self.type = attributes[:'type']
+      end
+
       if attributes.key?(:'party')
         self.party = attributes[:'party']
       else
@@ -132,6 +176,24 @@ module PlainRouter::OpenAPI
         self.purpose = attributes[:'purpose']
       else
         self.purpose = nil
+      end
+
+      if attributes.key?(:'consent_phase')
+        self.consent_phase = attributes[:'consent_phase']
+      else
+        self.consent_phase = nil
+      end
+
+      if attributes.key?(:'source')
+        self.source = attributes[:'source']
+      else
+        self.source = nil
+      end
+
+      if attributes.key?(:'condition')
+        self.condition = attributes[:'condition']
+      else
+        self.condition = nil
       end
     end
 
@@ -156,6 +218,14 @@ module PlainRouter::OpenAPI
         invalid_properties.push('invalid value for "expiry", expiry cannot be nil.')
       end
 
+      if @consent_phase.nil?
+        invalid_properties.push('invalid value for "consent_phase", consent_phase cannot be nil.')
+      end
+
+      if @source.nil?
+        invalid_properties.push('invalid value for "source", source cannot be nil.')
+      end
+
       invalid_properties
     end
 
@@ -165,10 +235,18 @@ module PlainRouter::OpenAPI
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @name.nil?
       return false if @provider_domain.nil?
+      type_validator = EnumAttributeValidator.new('String', ["cookie", "local_storage", "session_storage"])
+      return false unless type_validator.valid?(@type)
       return false if @party.nil?
       party_validator = EnumAttributeValidator.new('String', ["first", "third"])
       return false unless party_validator.valid?(@party)
       return false if @expiry.nil?
+      return false if @consent_phase.nil?
+      consent_phase_validator = EnumAttributeValidator.new('String', ["before_consent", "after_accept", "when_allowed"])
+      return false unless consent_phase_validator.valid?(@consent_phase)
+      return false if @source.nil?
+      source_validator = EnumAttributeValidator.new('String', ["scan", "plainrouter"])
+      return false unless source_validator.valid?(@source)
       true
     end
 
@@ -193,6 +271,16 @@ module PlainRouter::OpenAPI
     end
 
     # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] type Object to be assigned
+    def type=(type)
+      validator = EnumAttributeValidator.new('String', ["cookie", "local_storage", "session_storage"])
+      unless validator.valid?(type)
+        fail ArgumentError, "invalid value for \"type\", must be one of #{validator.allowable_values}."
+      end
+      @type = type
+    end
+
+    # Custom attribute writer method checking allowed values (enum).
     # @param [Object] party Object to be assigned
     def party=(party)
       validator = EnumAttributeValidator.new('String', ["first", "third"])
@@ -212,6 +300,26 @@ module PlainRouter::OpenAPI
       @expiry = expiry
     end
 
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] consent_phase Object to be assigned
+    def consent_phase=(consent_phase)
+      validator = EnumAttributeValidator.new('String', ["before_consent", "after_accept", "when_allowed"])
+      unless validator.valid?(consent_phase)
+        fail ArgumentError, "invalid value for \"consent_phase\", must be one of #{validator.allowable_values}."
+      end
+      @consent_phase = consent_phase
+    end
+
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] source Object to be assigned
+    def source=(source)
+      validator = EnumAttributeValidator.new('String', ["scan", "plainrouter"])
+      unless validator.valid?(source)
+        fail ArgumentError, "invalid value for \"source\", must be one of #{validator.allowable_values}."
+      end
+      @source = source
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
@@ -219,9 +327,15 @@ module PlainRouter::OpenAPI
       self.class == o.class &&
           name == o.name &&
           provider_domain == o.provider_domain &&
+          provider_name == o.provider_name &&
+          duration == o.duration &&
+          type == o.type &&
           party == o.party &&
           expiry == o.expiry &&
-          purpose == o.purpose
+          purpose == o.purpose &&
+          consent_phase == o.consent_phase &&
+          source == o.source &&
+          condition == o.condition
     end
 
     # @see the `==` method
@@ -233,7 +347,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [name, provider_domain, party, expiry, purpose].hash
+      [name, provider_domain, provider_name, duration, type, party, expiry, purpose, consent_phase, source, condition].hash
     end
 
     # Builds the object from hash

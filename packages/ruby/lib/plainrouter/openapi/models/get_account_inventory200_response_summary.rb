@@ -19,11 +19,14 @@ module PlainRouter::OpenAPI
 
     attr_accessor :by_level
 
+    attr_accessor :tag_coverage
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
         :'total' => :'total',
-        :'by_level' => :'by_level'
+        :'by_level' => :'by_level',
+        :'tag_coverage' => :'tag_coverage'
       }
     end
 
@@ -41,7 +44,8 @@ module PlainRouter::OpenAPI
     def self.openapi_types
       {
         :'total' => :'Integer',
-        :'by_level' => :'Hash<String, Integer>'
+        :'by_level' => :'Hash<String, Integer>',
+        :'tag_coverage' => :'GetAccountInventory200ResponseSummaryTagCoverage'
       }
     end
 
@@ -69,12 +73,22 @@ module PlainRouter::OpenAPI
 
       if attributes.key?(:'total')
         self.total = attributes[:'total']
+      else
+        self.total = nil
       end
 
       if attributes.key?(:'by_level')
         if (value = attributes[:'by_level']).is_a?(Hash)
           self.by_level = value
         end
+      else
+        self.by_level = nil
+      end
+
+      if attributes.key?(:'tag_coverage')
+        self.tag_coverage = attributes[:'tag_coverage']
+      else
+        self.tag_coverage = nil
       end
     end
 
@@ -83,6 +97,18 @@ module PlainRouter::OpenAPI
     def list_invalid_properties
       warn '[DEPRECATED] the `list_invalid_properties` method is obsolete'
       invalid_properties = Array.new
+      if @total.nil?
+        invalid_properties.push('invalid value for "total", total cannot be nil.')
+      end
+
+      if @by_level.nil?
+        invalid_properties.push('invalid value for "by_level", by_level cannot be nil.')
+      end
+
+      if @tag_coverage.nil?
+        invalid_properties.push('invalid value for "tag_coverage", tag_coverage cannot be nil.')
+      end
+
       invalid_properties
     end
 
@@ -90,7 +116,40 @@ module PlainRouter::OpenAPI
     # @return true if the model is valid
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
+      return false if @total.nil?
+      return false if @by_level.nil?
+      return false if @tag_coverage.nil?
       true
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] total Value to be assigned
+    def total=(total)
+      if total.nil?
+        fail ArgumentError, 'total cannot be nil'
+      end
+
+      @total = total
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] by_level Value to be assigned
+    def by_level=(by_level)
+      if by_level.nil?
+        fail ArgumentError, 'by_level cannot be nil'
+      end
+
+      @by_level = by_level
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] tag_coverage Value to be assigned
+    def tag_coverage=(tag_coverage)
+      if tag_coverage.nil?
+        fail ArgumentError, 'tag_coverage cannot be nil'
+      end
+
+      @tag_coverage = tag_coverage
     end
 
     # Checks equality by comparing each attribute.
@@ -99,7 +158,8 @@ module PlainRouter::OpenAPI
       return true if self.equal?(o)
       self.class == o.class &&
           total == o.total &&
-          by_level == o.by_level
+          by_level == o.by_level &&
+          tag_coverage == o.tag_coverage
     end
 
     # @see the `==` method
@@ -111,7 +171,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [total, by_level].hash
+      [total, by_level, tag_coverage].hash
     end
 
     # Builds the object from hash

@@ -22,9 +22,9 @@ task verify_package: :build do
     lib/plainrouter/client.rb
     lib/plainrouter/integer_input_fields.json
     lib/plainrouter/openapi.rb
+    lib/plainrouter/openapi/api/creative_api.rb
     lib/plainrouter/openapi/api/event_api.rb
     lib/plainrouter/openapi/api/operations_api.rb
-    lib/plainrouter/openapi/api/sandbox_api.rb
     lib/plainrouter/version.rb
   ]
 

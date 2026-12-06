@@ -17,7 +17,7 @@ class ActionReadItemProposer:
     """
     Attributes:
         type_ (ActionReadItemProposerType):
-        name (str | Unset): PlainRouter for a system proposer; omitted for people and agents.
+        name (str | Unset): Plainrouter for a system proposer; omitted for people and agents.
     """
 
     type_: ActionReadItemProposerType

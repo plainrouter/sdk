@@ -40,16 +40,19 @@ client = PlainRouter::Client.new(token: ENV.fetch("PLAINROUTER_TOKEN"))
 draft = client.plans.launch_plans_copy(1, "failed-plan-id")
 ```
 
-The zero-auth sandbox uses the same client without a token:
+To import a creative from a URL, start the import (HTTP 202) and read it back by ID until `status` is `"done"` or `"failed"`:
 
 ```ruby
-sandbox = PlainRouter::Client.new
-example = sandbox.sandbox.get_sandbox
+started = client.creatives.store_creative_from_url(
+  1,
+  PlainRouter::OpenAPI::StoreCreativeFromUrlRequest.new(url: "https://cdn.example.com/ad.jpg")
+)
+current = client.creatives.show_creative_url_import(1, started.import.id)
 ```
 
 For response metadata, append `_with_http_info` to a generated operation. Models, API errors, configuration, and every generated operation are available in the deliberately separate `PlainRouter::OpenAPI` namespace.
 
-`PlainRouter::Client` defaults to `Accept: application/json`; override with `accept: "..."`. API redirects raise `OpenAPI::ApiError` with `code` and `response_headers`, without following. Every generated operation is available through the curated groups: `actions`, `action_dry_run`, `action_reads`, `action_rules`, `ad_tests`, `agent_context`, `cookie_declarations`, `creatives`, `events`, `inventory`, `operations`, `plans`, and `sandbox`. The generated namespace remains available for direct access without this policy.
+`PlainRouter::Client` defaults to `Accept: application/json`; override with `accept: "..."`. API redirects raise `OpenAPI::ApiError` with `code` and `response_headers`, without following. Every generated operation is available through the curated groups: `actions`, `action_dry_run`, `action_reads`, `action_rules`, `agent_context`, `attribution_records`, `audit_events`, `cookie_declarations`, `creatives`, `events`, `inventory`, `launch_policies`, `operations`, `plans`, `signals_exports`, and `workspaces`. The generated namespace remains available for direct access without this policy.
 
 ## Development
 

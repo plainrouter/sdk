@@ -124,7 +124,7 @@ The live server advertises 32 tools. Your key tier, grants and the selected ad a
 | `launch.creatives.index` | Read | List creatives in the workspace bound to the authenticated execution token. |
 | `launch.creatives.show` | Read | Show one creative in the workspace bound to the authenticated execution token. |
 | `launch.creatives.store` | Write | Store one JPEG, PNG, MP4, or QuickTime creative from strict base64 content in the token-bound workspace. |
-| `launch.creatives.store-from-url` | Write | Fetch and store one creative from a vetted HTTPS URL in the token-bound workspace. |
+| `launch.creatives.store-from-url` | Write | Start storing one creative from a vetted HTTPS URL in the token-bound workspace (returns a pending import), or pass `import_id` to read an existing import. |
 | `launch.creatives.status` | Write | Set the status of one creative in the workspace bound to the authenticated execution token. |
 | `launch.plans.list` | Read | List deployment plans for the approved ad account, including each current review_version to pass when executing the reviewed plan. |
 | `launch.plans.show` | Read | Read one deployment plan and its current review_version and latest launch-intent status in the workspace and ad account bound to the execution token. |

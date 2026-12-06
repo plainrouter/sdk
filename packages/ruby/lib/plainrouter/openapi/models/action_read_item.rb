@@ -29,6 +29,11 @@ module PlainRouter::OpenAPI
 
     attr_accessor :target_entity_name
 
+    # Frozen automation turn-on authorization, revision, check, slot, item, condition snapshot hash, freshness and operation key. Present for automation runs.
+    attr_accessor :automation_context
+
+    attr_accessor :copy_result
+
     attr_accessor :counted_evidence
 
     attr_accessor :params
@@ -85,6 +90,8 @@ module PlainRouter::OpenAPI
         :'target_entity_type' => :'target_entity_type',
         :'target_entity_id' => :'target_entity_id',
         :'target_entity_name' => :'target_entity_name',
+        :'automation_context' => :'automation_context',
+        :'copy_result' => :'copy_result',
         :'counted_evidence' => :'counted_evidence',
         :'params' => :'params',
         :'rationale' => :'rationale',
@@ -120,6 +127,8 @@ module PlainRouter::OpenAPI
         :'target_entity_type' => :'String',
         :'target_entity_id' => :'String',
         :'target_entity_name' => :'String',
+        :'automation_context' => :'Hash<String, Object>',
+        :'copy_result' => :'ActionCopyResult',
         :'counted_evidence' => :'ActionReadItemCountedEvidence',
         :'params' => :'ActionProposalReadProposalActionsInnerParams',
         :'rationale' => :'String',
@@ -139,6 +148,7 @@ module PlainRouter::OpenAPI
     def self.openapi_nullable
       Set.new([
         :'target_entity_name',
+        :'copy_result',
         :'counted_evidence',
         :'policy_decision',
         :'policy_result',
@@ -201,6 +211,16 @@ module PlainRouter::OpenAPI
         self.target_entity_name = attributes[:'target_entity_name']
       else
         self.target_entity_name = nil
+      end
+
+      if attributes.key?(:'automation_context')
+        if (value = attributes[:'automation_context']).is_a?(Hash)
+          self.automation_context = value
+        end
+      end
+
+      if attributes.key?(:'copy_result')
+        self.copy_result = attributes[:'copy_result']
       end
 
       if attributes.key?(:'counted_evidence')
@@ -342,7 +362,7 @@ module PlainRouter::OpenAPI
       return false if @batch_id.nil?
       return false if @workspace_id.nil?
       return false if @type.nil?
-      type_validator = EnumAttributeValidator.new('String', ["increase_budget", "decrease_budget", "pause", "resume", "replace_creative", "shift_spend", "rollback", "create_campaign", "create_ad_set", "create_ad", "upload_asset", "adjust_budget", "set_status", "duplicate_ad_with_creative", "duplicate_adset", "duplicate_ad_with_creative_v2"])
+      type_validator = EnumAttributeValidator.new('String', ["increase_budget", "decrease_budget", "pause", "resume", "replace_creative", "shift_spend", "rollback", "create_campaign", "create_ad_set", "create_ad", "upload_asset", "adjust_budget", "set_status", "duplicate_ad_with_creative", "duplicate_adset", "duplicate_ad_with_creative_v2", "duplicate_campaign_tree", "duplicate_ad_set_tree"])
       return false unless type_validator.valid?(@type)
       return false if @target_entity_type.nil?
       return false if @target_entity_id.nil?
@@ -395,7 +415,7 @@ module PlainRouter::OpenAPI
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] type Object to be assigned
     def type=(type)
-      validator = EnumAttributeValidator.new('String', ["increase_budget", "decrease_budget", "pause", "resume", "replace_creative", "shift_spend", "rollback", "create_campaign", "create_ad_set", "create_ad", "upload_asset", "adjust_budget", "set_status", "duplicate_ad_with_creative", "duplicate_adset", "duplicate_ad_with_creative_v2"])
+      validator = EnumAttributeValidator.new('String', ["increase_budget", "decrease_budget", "pause", "resume", "replace_creative", "shift_spend", "rollback", "create_campaign", "create_ad_set", "create_ad", "upload_asset", "adjust_budget", "set_status", "duplicate_ad_with_creative", "duplicate_adset", "duplicate_ad_with_creative_v2", "duplicate_campaign_tree", "duplicate_ad_set_tree"])
       unless validator.valid?(type)
         fail ArgumentError, "invalid value for \"type\", must be one of #{validator.allowable_values}."
       end
@@ -514,6 +534,8 @@ module PlainRouter::OpenAPI
           target_entity_type == o.target_entity_type &&
           target_entity_id == o.target_entity_id &&
           target_entity_name == o.target_entity_name &&
+          automation_context == o.automation_context &&
+          copy_result == o.copy_result &&
           counted_evidence == o.counted_evidence &&
           params == o.params &&
           rationale == o.rationale &&
@@ -537,7 +559,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [id, batch_id, workspace_id, type, target_entity_type, target_entity_id, target_entity_name, counted_evidence, params, rationale, proposer, evidence, status, batch_status, disposition, policy_decision, policy_reasons, policy_result, policy_results].hash
+      [id, batch_id, workspace_id, type, target_entity_type, target_entity_id, target_entity_name, automation_context, copy_result, counted_evidence, params, rationale, proposer, evidence, status, batch_status, disposition, policy_decision, policy_reasons, policy_result, policy_results].hash
     end
 
     # Builds the object from hash

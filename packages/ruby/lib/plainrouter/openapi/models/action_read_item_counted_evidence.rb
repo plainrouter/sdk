@@ -24,7 +24,10 @@ module PlainRouter::OpenAPI
 
     attr_accessor :currency
 
+    # Meta reports inline link clicks and its attributed website purchases; Plainrouter counts arrivals and purchases it recorded, with purchases only from coverage.purchases.since. Money is in major units of the ad account currency; counted values in other currencies are not included.
     attr_accessor :currency_note
+
+    attr_accessor :conversion_definition
 
     attr_accessor :meta_reported
 
@@ -40,6 +43,7 @@ module PlainRouter::OpenAPI
         :'window' => :'window',
         :'currency' => :'currency',
         :'currency_note' => :'currency_note',
+        :'conversion_definition' => :'conversion_definition',
         :'meta_reported' => :'meta_reported',
         :'counted' => :'counted',
         :'coverage' => :'coverage'
@@ -64,6 +68,7 @@ module PlainRouter::OpenAPI
         :'window' => :'ActionReadItemCountedEvidenceWindow',
         :'currency' => :'String',
         :'currency_note' => :'String',
+        :'conversion_definition' => :'ActionReadItemCountedEvidenceConversionDefinition',
         :'meta_reported' => :'ActionReadItemCountedEvidenceMetaReported',
         :'counted' => :'ActionReadItemCountedEvidenceCounted',
         :'coverage' => :'ActionReadItemCountedEvidenceCoverage'
@@ -122,6 +127,10 @@ module PlainRouter::OpenAPI
         self.currency_note = attributes[:'currency_note']
       else
         self.currency_note = nil
+      end
+
+      if attributes.key?(:'conversion_definition')
+        self.conversion_definition = attributes[:'conversion_definition']
       end
 
       if attributes.key?(:'meta_reported')
@@ -258,6 +267,7 @@ module PlainRouter::OpenAPI
           window == o.window &&
           currency == o.currency &&
           currency_note == o.currency_note &&
+          conversion_definition == o.conversion_definition &&
           meta_reported == o.meta_reported &&
           counted == o.counted &&
           coverage == o.coverage
@@ -272,7 +282,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [target, captured_at, window, currency, currency_note, meta_reported, counted, coverage].hash
+      [target, captured_at, window, currency, currency_note, conversion_definition, meta_reported, counted, coverage].hash
     end
 
     # Builds the object from hash

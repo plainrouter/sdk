@@ -45,7 +45,7 @@ class ActionCurrentDisposition:
         receipt_status (ActionCurrentDispositionReceiptStatusType1 | ActionCurrentDispositionReceiptStatusType2Type1 |
             ActionCurrentDispositionReceiptStatusType3Type1 | None):
         outcome_payload (ActionCurrentDispositionOutcomePayloadType0 | None): Write-once outcome. Management comparisons
-            use PlainRouter counted arrivals and Inventory spend. Resume compares the target after the change with the rest
+            use Plainrouter counted arrivals and Inventory spend. Resume compares the target after the change with the rest
             of the same account over those same days. Pause is not judged. Missing data never yields a verdict. Other action
             types retain their existing payloads.
         outcome_status (ActionCurrentDispositionOutcomeStatusType1 | ActionCurrentDispositionOutcomeStatusType2Type1 |

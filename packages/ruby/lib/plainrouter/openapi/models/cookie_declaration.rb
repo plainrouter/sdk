@@ -20,11 +20,43 @@ module PlainRouter::OpenAPI
 
     attr_accessor :categories
 
+    # Unknown if any hostname lacks a successful scan; stale after one month or a newer unsuccessful attempt.
+    attr_accessor :scan_status
+
+    attr_accessor :scans
+
+    attr_accessor :coverage
+
+    class EnumAttributeValidator
+      attr_reader :datatype
+      attr_reader :allowable_values
+
+      def initialize(datatype, allowable_values)
+        @allowable_values = allowable_values.map do |value|
+          case datatype.to_s
+          when /Integer/i
+            value.to_i
+          when /Float/i
+            value.to_f
+          else
+            value
+          end
+        end
+      end
+
+      def valid?(value)
+        !value || allowable_values.include?(value)
+      end
+    end
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
         :'scan_date' => :'scan_date',
-        :'categories' => :'categories'
+        :'categories' => :'categories',
+        :'scan_status' => :'scan_status',
+        :'scans' => :'scans',
+        :'coverage' => :'coverage'
       }
     end
 
@@ -42,7 +74,10 @@ module PlainRouter::OpenAPI
     def self.openapi_types
       {
         :'scan_date' => :'Time',
-        :'categories' => :'CookieDeclarationCategories'
+        :'categories' => :'CookieDeclarationCategories',
+        :'scan_status' => :'String',
+        :'scans' => :'Array<CookieDeclarationScansInner>',
+        :'coverage' => :'CookieDeclarationCoverage'
       }
     end
 
@@ -80,6 +115,26 @@ module PlainRouter::OpenAPI
       else
         self.categories = nil
       end
+
+      if attributes.key?(:'scan_status')
+        self.scan_status = attributes[:'scan_status']
+      else
+        self.scan_status = nil
+      end
+
+      if attributes.key?(:'scans')
+        if (value = attributes[:'scans']).is_a?(Array)
+          self.scans = value
+        end
+      else
+        self.scans = nil
+      end
+
+      if attributes.key?(:'coverage')
+        self.coverage = attributes[:'coverage']
+      else
+        self.coverage = nil
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -91,6 +146,18 @@ module PlainRouter::OpenAPI
         invalid_properties.push('invalid value for "categories", categories cannot be nil.')
       end
 
+      if @scan_status.nil?
+        invalid_properties.push('invalid value for "scan_status", scan_status cannot be nil.')
+      end
+
+      if @scans.nil?
+        invalid_properties.push('invalid value for "scans", scans cannot be nil.')
+      end
+
+      if @coverage.nil?
+        invalid_properties.push('invalid value for "coverage", coverage cannot be nil.')
+      end
+
       invalid_properties
     end
 
@@ -99,6 +166,11 @@ module PlainRouter::OpenAPI
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @categories.nil?
+      return false if @scan_status.nil?
+      scan_status_validator = EnumAttributeValidator.new('String', ["current", "stale", "unknown"])
+      return false unless scan_status_validator.valid?(@scan_status)
+      return false if @scans.nil?
+      return false if @coverage.nil?
       true
     end
 
@@ -112,13 +184,46 @@ module PlainRouter::OpenAPI
       @categories = categories
     end
 
+    # Custom attribute writer method checking allowed values (enum).
+    # @param [Object] scan_status Object to be assigned
+    def scan_status=(scan_status)
+      validator = EnumAttributeValidator.new('String', ["current", "stale", "unknown"])
+      unless validator.valid?(scan_status)
+        fail ArgumentError, "invalid value for \"scan_status\", must be one of #{validator.allowable_values}."
+      end
+      @scan_status = scan_status
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] scans Value to be assigned
+    def scans=(scans)
+      if scans.nil?
+        fail ArgumentError, 'scans cannot be nil'
+      end
+
+      @scans = scans
+    end
+
+    # Custom attribute writer method with validation
+    # @param [Object] coverage Value to be assigned
+    def coverage=(coverage)
+      if coverage.nil?
+        fail ArgumentError, 'coverage cannot be nil'
+      end
+
+      @coverage = coverage
+    end
+
     # Checks equality by comparing each attribute.
     # @param [Object] Object to be compared
     def ==(o)
       return true if self.equal?(o)
       self.class == o.class &&
           scan_date == o.scan_date &&
-          categories == o.categories
+          categories == o.categories &&
+          scan_status == o.scan_status &&
+          scans == o.scans &&
+          coverage == o.coverage
     end
 
     # @see the `==` method
@@ -130,7 +235,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [scan_date, categories].hash
+      [scan_date, categories, scan_status, scans, coverage].hash
     end
 
     # Builds the object from hash

@@ -15,7 +15,9 @@ T = TypeVar("T", bound="ActionProposalInputEvidenceItem")
 class ActionProposalInputEvidenceItem:
     """
     Attributes:
-        source_tool (ActionProposalInputEvidenceItemSourceTool):
+        source_tool (ActionProposalInputEvidenceItemSourceTool): Evidence source name. staged-asset-manifest is the
+            server-held manifest of a staged upload. Cite it with action_index set to the upload_asset action whose
+            staged_asset_id and content_sha256 it matches. It is not a callable tool.
         fields_used (list[str]):
         action_index (int | Unset):
     """

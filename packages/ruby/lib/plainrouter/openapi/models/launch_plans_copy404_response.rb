@@ -20,6 +20,7 @@ module PlainRouter::OpenAPI
       def openapi_any_of
         [
           :'ApiRouteNotFound',
+          :'LauncherUnavailable',
           :'PlanCopyNotFound'
         ]
       end

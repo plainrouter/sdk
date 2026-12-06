@@ -8,8 +8,8 @@ from ... import errors
 from ...client import AuthenticatedClient, Client
 from ...models.agent_credential_error import AgentCredentialError
 from ...models.api_route_not_found import ApiRouteNotFound
-from ...models.creative_intake_read import CreativeIntakeRead
 from ...models.creative_intake_rejected import CreativeIntakeRejected
+from ...models.creative_url_import_read import CreativeUrlImportRead
 from ...models.error_message import ErrorMessage
 from ...models.store_creative_from_url_body import StoreCreativeFromUrlBody
 from ...models.validation_error import ValidationError
@@ -44,18 +44,18 @@ def _parse_response(
     AgentCredentialError
     | ErrorMessage
     | ApiRouteNotFound
-    | CreativeIntakeRead
     | CreativeIntakeRejected
     | ErrorMessage
     | CreativeIntakeRejected
     | ValidationError
+    | CreativeUrlImportRead
     | ErrorMessage
     | None
 ):
-    if response.status_code == 201:
-        response_201 = CreativeIntakeRead.from_dict(response.json())
+    if response.status_code == 202:
+        response_202 = CreativeUrlImportRead.from_dict(response.json())
 
-        return response_201
+        return response_202
 
     if response.status_code == 401:
         response_401 = ErrorMessage.from_dict(response.json())
@@ -130,6 +130,27 @@ def _parse_response(
 
         return response_422
 
+    if response.status_code == 429:
+
+        def _parse_response_429(data: object) -> CreativeIntakeRejected | ErrorMessage:
+            try:
+                if not isinstance(data, dict):
+                    raise TypeError()
+                response_429_type_0 = CreativeIntakeRejected.from_dict(data)
+
+                return response_429_type_0
+            except (TypeError, ValueError, AttributeError, KeyError):
+                pass
+            if not isinstance(data, dict):
+                raise TypeError()
+            response_429_type_1 = ErrorMessage.from_dict(data)
+
+            return response_429_type_1
+
+        response_429 = _parse_response_429(response.json())
+
+        return response_429
+
     if client.raise_on_unexpected_status:
         raise errors.UnexpectedStatus(response.status_code, response.content)
     else:
@@ -142,11 +163,11 @@ def _build_response(
     AgentCredentialError
     | ErrorMessage
     | ApiRouteNotFound
-    | CreativeIntakeRead
     | CreativeIntakeRejected
     | ErrorMessage
     | CreativeIntakeRejected
     | ValidationError
+    | CreativeUrlImportRead
     | ErrorMessage
 ]:
     return Response(
@@ -166,17 +187,17 @@ def sync_detailed(
     AgentCredentialError
     | ErrorMessage
     | ApiRouteNotFound
-    | CreativeIntakeRead
     | CreativeIntakeRejected
     | ErrorMessage
     | CreativeIntakeRejected
     | ValidationError
+    | CreativeUrlImportRead
     | ErrorMessage
 ]:
     """Store a creative from a URL
 
-     Store a creative in the credential-bound workspace. Set generator, generator_job and parent_creative
-    tags for output from an outside tool.
+     Start storing a creative from a URL. The response is a pending import; the download runs in the
+    background. Set provenance tags for output from an outside tool.
 
     Args:
         workspace (int):
@@ -187,7 +208,7 @@ def sync_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRead | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | ErrorMessage]
+        Response[AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | CreativeUrlImportRead | ErrorMessage]
     """
 
     kwargs = _get_kwargs(
@@ -211,18 +232,18 @@ def sync(
     AgentCredentialError
     | ErrorMessage
     | ApiRouteNotFound
-    | CreativeIntakeRead
     | CreativeIntakeRejected
     | ErrorMessage
     | CreativeIntakeRejected
     | ValidationError
+    | CreativeUrlImportRead
     | ErrorMessage
     | None
 ):
     """Store a creative from a URL
 
-     Store a creative in the credential-bound workspace. Set generator, generator_job and parent_creative
-    tags for output from an outside tool.
+     Start storing a creative from a URL. The response is a pending import; the download runs in the
+    background. Set provenance tags for output from an outside tool.
 
     Args:
         workspace (int):
@@ -233,7 +254,7 @@ def sync(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRead | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | ErrorMessage
+        AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | CreativeUrlImportRead | ErrorMessage
     """
 
     return sync_detailed(
@@ -252,17 +273,17 @@ async def asyncio_detailed(
     AgentCredentialError
     | ErrorMessage
     | ApiRouteNotFound
-    | CreativeIntakeRead
     | CreativeIntakeRejected
     | ErrorMessage
     | CreativeIntakeRejected
     | ValidationError
+    | CreativeUrlImportRead
     | ErrorMessage
 ]:
     """Store a creative from a URL
 
-     Store a creative in the credential-bound workspace. Set generator, generator_job and parent_creative
-    tags for output from an outside tool.
+     Start storing a creative from a URL. The response is a pending import; the download runs in the
+    background. Set provenance tags for output from an outside tool.
 
     Args:
         workspace (int):
@@ -273,7 +294,7 @@ async def asyncio_detailed(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        Response[AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRead | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | ErrorMessage]
+        Response[AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | CreativeUrlImportRead | ErrorMessage]
     """
 
     kwargs = _get_kwargs(
@@ -295,18 +316,18 @@ async def asyncio(
     AgentCredentialError
     | ErrorMessage
     | ApiRouteNotFound
-    | CreativeIntakeRead
     | CreativeIntakeRejected
     | ErrorMessage
     | CreativeIntakeRejected
     | ValidationError
+    | CreativeUrlImportRead
     | ErrorMessage
     | None
 ):
     """Store a creative from a URL
 
-     Store a creative in the credential-bound workspace. Set generator, generator_job and parent_creative
-    tags for output from an outside tool.
+     Start storing a creative from a URL. The response is a pending import; the download runs in the
+    background. Set provenance tags for output from an outside tool.
 
     Args:
         workspace (int):
@@ -317,7 +338,7 @@ async def asyncio(
         httpx.TimeoutException: If the request takes longer than Client.timeout.
 
     Returns:
-        AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRead | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | ErrorMessage
+        AgentCredentialError | ErrorMessage | ApiRouteNotFound | CreativeIntakeRejected | ErrorMessage | CreativeIntakeRejected | ValidationError | CreativeUrlImportRead | ErrorMessage
     """
 
     return (

@@ -46,7 +46,7 @@ module PlainRouter::OpenAPI
     # Attribute type mapping.
     def self.openapi_types
       {
-        :'document' => :'Hash<String, Object>',
+        :'document' => :'ActionDecisionReceiptReadDocument',
         :'document_sha256' => :'String',
         :'chain_entry' => :'ActionDecisionReceiptReadChainEntry',
         :'disposition' => :'ActionCurrentDisposition'
@@ -76,9 +76,7 @@ module PlainRouter::OpenAPI
       }
 
       if attributes.key?(:'document')
-        if (value = attributes[:'document']).is_a?(Hash)
-          self.document = value
-        end
+        self.document = attributes[:'document']
       else
         self.document = nil
       end

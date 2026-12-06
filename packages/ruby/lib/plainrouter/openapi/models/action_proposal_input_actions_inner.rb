@@ -21,18 +21,13 @@ module PlainRouter::OpenAPI
         [
           :'ActionProposalInputActionsInnerAnyOf',
           :'ActionProposalInputActionsInnerAnyOf1',
-          :'ActionProposalInputActionsInnerAnyOf10',
-          :'ActionProposalInputActionsInnerAnyOf11',
-          :'ActionProposalInputActionsInnerAnyOf12',
-          :'ActionProposalInputActionsInnerAnyOf13',
           :'ActionProposalInputActionsInnerAnyOf2',
           :'ActionProposalInputActionsInnerAnyOf3',
           :'ActionProposalInputActionsInnerAnyOf4',
           :'ActionProposalInputActionsInnerAnyOf5',
           :'ActionProposalInputActionsInnerAnyOf6',
           :'ActionProposalInputActionsInnerAnyOf7',
-          :'ActionProposalInputActionsInnerAnyOf8',
-          :'ActionProposalInputActionsInnerAnyOf9'
+          :'ActionProposalInputActionsInnerAnyOf8'
         ]
       end
 

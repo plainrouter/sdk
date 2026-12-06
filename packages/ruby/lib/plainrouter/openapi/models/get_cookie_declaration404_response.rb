@@ -20,7 +20,8 @@ module PlainRouter::OpenAPI
       def openapi_any_of
         [
           :'ApiRouteNotFound',
-          :'Array<String>'
+          :'Array<String>',
+          :'ErrorMessage'
         ]
       end
 

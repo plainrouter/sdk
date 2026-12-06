@@ -255,13 +255,6 @@ module PlainRouter::OpenAPI
             key: 'Authorization',
             value: "Bearer #{access_token_with_refresh}"
           },
-        'sandboxCredential' =>
-          {
-            type: 'bearer',
-            in: 'header',
-            key: 'Authorization',
-            value: "Bearer #{access_token_with_refresh}"
-          },
         'workspaceActionKey' =>
           {
             type: 'bearer',
@@ -318,6 +311,13 @@ module PlainRouter::OpenAPI
             key: 'Authorization',
             value: "Bearer #{access_token_with_refresh}"
           },
+        'workspaceListKey' =>
+          {
+            type: 'bearer',
+            in: 'header',
+            key: 'Authorization',
+            value: "Bearer #{access_token_with_refresh}"
+          },
         'creativeWriter' =>
           {
             type: 'bearer',
@@ -325,14 +325,7 @@ module PlainRouter::OpenAPI
             key: 'Authorization',
             value: "Bearer #{access_token_with_refresh}"
           },
-        'testReader' =>
-          {
-            type: 'bearer',
-            in: 'header',
-            key: 'Authorization',
-            value: "Bearer #{access_token_with_refresh}"
-          },
-        'testWriter' =>
+        'workspaceExportKey' =>
           {
             type: 'bearer',
             in: 'header',
@@ -354,12 +347,6 @@ module PlainRouter::OpenAPI
 
     def operation_server_settings
       {
-        "DraftBatchFileImportApi.launcher_file_import": [
-          {
-          url: "https://plainrouter.com",
-          description: "No description provided",
-          }
-        ],
       }
     end
 

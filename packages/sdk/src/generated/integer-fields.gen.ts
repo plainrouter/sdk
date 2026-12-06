@@ -1,5 +1,23 @@
 // Generated from spec/openapi.json by scripts/generate-integer-fields.mjs.
 export const integerFields = {
+  "GET /workspaces/{workspace}/admin/audit-events": {
+    "operationId": "get_audit_events",
+    "body": [],
+    "query": [
+      "limit"
+    ],
+    "path": [
+      "workspace"
+    ]
+  },
+  "GET /workspaces/{workspace}/admin/audit-events/verify": {
+    "operationId": "verify_audit_events",
+    "body": [],
+    "query": [],
+    "path": [
+      "workspace"
+    ]
+  },
   "POST /agent/workspaces/{workspace}/actions/dry-run": {
     "operationId": "actions.api.dry-run",
     "body": [
@@ -197,49 +215,6 @@ export const integerFields = {
       "workspace"
     ]
   },
-  "GET /agent/workspaces/{workspace}/tests": {
-    "operationId": "actions.tests.api.index",
-    "body": [],
-    "query": [
-      "per_page",
-      "page"
-    ],
-    "path": [
-      "workspace"
-    ]
-  },
-  "POST /agent/workspaces/{workspace}/tests": {
-    "operationId": "actions.tests.api.store",
-    "body": [
-      [
-        "platform_ad_account_id"
-      ],
-      [
-        "arrivals_floor"
-      ],
-      [
-        "minimum_conversions"
-      ],
-      [
-        "maximum_days"
-      ],
-      [
-        "maximum_spend_minor"
-      ]
-    ],
-    "query": [],
-    "path": [
-      "workspace"
-    ]
-  },
-  "GET /agent/workspaces/{workspace}/tests/{ad_test}": {
-    "operationId": "actions.tests.api.show",
-    "body": [],
-    "query": [],
-    "path": [
-      "workspace"
-    ]
-  },
   "GET /agent/context": {
     "operationId": "agent.context",
     "body": [],
@@ -248,6 +223,14 @@ export const integerFields = {
       "workspace_id"
     ],
     "path": []
+  },
+  "GET /workspaces/{workspace}/admin/attribution-record": {
+    "operationId": "get_attribution_record",
+    "body": [],
+    "query": [],
+    "path": [
+      "workspace"
+    ]
   },
   "GET /cookie-declarations/{publishableKey}": {
     "operationId": "getCookieDeclaration",
@@ -291,6 +274,14 @@ export const integerFields = {
       "workspace"
     ]
   },
+  "GET /workspaces/{workspace}/admin/creatives/imports/{import}": {
+    "operationId": "showCreativeUrlImport",
+    "body": [],
+    "query": [],
+    "path": [
+      "workspace"
+    ]
+  },
   "GET /workspaces/{workspace}/admin/creatives/{creative}": {
     "operationId": "launch.creatives.show",
     "body": [],
@@ -298,6 +289,15 @@ export const integerFields = {
     "path": [
       "workspace"
     ]
+  },
+  "GET /workspaces": {
+    "operationId": "list_workspaces",
+    "body": [],
+    "query": [
+      "limit",
+      "cursor"
+    ],
+    "path": []
   },
   "GET /workspaces/{workspace}/admin/plans": {
     "operationId": "launch.plans.index",
@@ -399,19 +399,6 @@ export const integerFields = {
     "path": [
       "workspace"
     ]
-  },
-  "POST /mcp/launcher/import": {
-    "operationId": "launcher.file-import",
-    "body": [
-      [
-        "account_id"
-      ],
-      [
-        "workspace_id"
-      ]
-    ],
-    "query": [],
-    "path": []
   },
   "POST /events": {
     "operationId": "createEvent",
@@ -547,34 +534,82 @@ export const integerFields = {
     "query": [],
     "path": []
   },
-  "GET /sandbox": {
-    "operationId": "getSandbox",
+  "GET /workspaces/{workspace}/admin/conversion-journeys": {
+    "operationId": "get_conversion_journeys",
     "body": [],
-    "query": [],
-    "path": []
+    "query": [
+      "account_id",
+      "lookback",
+      "limit"
+    ],
+    "path": [
+      "workspace"
+    ]
   },
-  "GET /sandbox/keys": {
-    "operationId": "getSandboxKey",
+  "GET /workspaces/{workspace}/admin/cac-by-channel": {
+    "operationId": "get_cac_by_channel",
     "body": [],
-    "query": [],
-    "path": []
+    "query": [
+      "account_id",
+      "lookback"
+    ],
+    "path": [
+      "workspace"
+    ]
   },
-  "POST /sandbox/keys": {
-    "operationId": "createSandboxKey",
+  "GET /workspaces/{workspace}/admin/arrivals-comparison": {
+    "operationId": "get_arrivals_comparison",
     "body": [],
-    "query": [],
-    "path": []
+    "query": [
+      "account_id",
+      "days",
+      "months"
+    ],
+    "path": [
+      "workspace"
+    ]
   },
-  "POST /sandbox/events": {
-    "operationId": "validateSandboxEvent",
+  "GET /workspaces/{workspace}/admin/monthly-statements": {
+    "operationId": "get_monthly_statements",
     "body": [],
-    "query": [],
-    "path": []
+    "query": [
+      "limit"
+    ],
+    "path": [
+      "workspace"
+    ]
   },
-  "POST /sandbox/keyed-events": {
-    "operationId": "validateSandboxEventWithKey",
+  "GET /workspaces/{workspace}/admin/report-rows/channels": {
+    "operationId": "get_report_rows_channels",
     "body": [],
-    "query": [],
-    "path": []
+    "query": [
+      "account_id",
+      "lookback"
+    ],
+    "path": [
+      "workspace"
+    ]
+  },
+  "GET /workspaces/{workspace}/admin/report-rows/monthly-statements": {
+    "operationId": "get_report_rows_monthly_statements",
+    "body": [],
+    "query": [
+      "limit"
+    ],
+    "path": [
+      "workspace"
+    ]
+  },
+  "GET /workspaces/{workspace}/admin/report-rows/arrivals-window": {
+    "operationId": "get_report_rows_arrivals_window",
+    "body": [],
+    "query": [
+      "account_id",
+      "days",
+      "months"
+    ],
+    "path": [
+      "workspace"
+    ]
   }
 } as const;

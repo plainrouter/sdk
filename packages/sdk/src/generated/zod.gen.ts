@@ -3,6 +3,101 @@
 import * as z from 'zod';
 
 /**
+ * ActionAuditExportEvent
+ */
+export const zActionAuditExportEvent = z.object({
+    id: z.string(),
+    workspace_id: z.int(),
+    action_batch_id: z.string().nullable(),
+    proposed_action_id: z.string().nullable(),
+    event_type: z.string(),
+    actor_type: z.string(),
+    actor_id: z.string().nullable(),
+    actor_name: z.string(),
+    summary: z.string(),
+    payload: z.union([
+        z.record(z.string(), z.unknown()),
+        z.array(z.unknown())
+    ]).nullable(),
+    sequence: z.int(),
+    previous_hash: z.string().nullable(),
+    event_hash: z.string(),
+    hash_version: z.int().nullable(),
+    created_at: z.iso.datetime(),
+    redacted: z.boolean().optional()
+});
+
+/**
+ * ActionCopyResult
+ */
+export const zActionCopyResult = z.object({
+    automation: z.object({
+        automation_id: z.string().max(26),
+        run_id: z.string().max(26),
+        revision_id: z.string().max(26),
+        copy_index: z.int().gte(1).lte(5)
+    }).optional(),
+    source_root_id: z.string(),
+    new_root_id: z.string().nullable(),
+    id_map: z.array(z.object({
+        level: z.enum([
+            'campaign',
+            'ad_set',
+            'ad'
+        ]),
+        source_id: z.string().nullable(),
+        copied_id: z.string()
+    })).max(104),
+    expected_counts: z.object({
+        campaign: z.int(),
+        ad_set: z.int(),
+        ad: z.int()
+    }),
+    observed_counts: z.object({
+        campaign: z.int(),
+        ad_set: z.int(),
+        ad: z.int()
+    }),
+    objects: z.array(z.object({
+        level: z.enum([
+            'campaign',
+            'ad_set',
+            'ad'
+        ]),
+        id: z.string(),
+        configured_status: z.enum(['PAUSED', 'ACTIVE']),
+        effective_status: z.string().nullable()
+    })).max(104),
+    compensation: z.object({
+        attempted: z.boolean(),
+        verified: z.boolean(),
+        reason_code: z.string().nullable()
+    }).nullable(),
+    reconciliation: z.object({
+        method: z.enum(['returned_ids', 'frozen_suffix_source_time']),
+        attempted_at: z.iso.datetime().nullable(),
+        created_from: z.iso.datetime().nullable(),
+        created_to: z.iso.datetime().nullable(),
+        candidate_count: z.int().nullable(),
+        listing_complete: z.boolean().nullable()
+    }).nullable(),
+    complete: z.boolean(),
+    all_paused: z.boolean(),
+    reconciled: z.boolean(),
+    pause_repairs: z.array(z.object({
+        id: z.string(),
+        level: z.enum([
+            'campaign',
+            'ad_set',
+            'ad'
+        ]),
+        attempted: z.boolean(),
+        accepted: z.boolean(),
+        verified: z.boolean()
+    })).max(104)
+});
+
+/**
  * ActionCurrentDisposition
  */
 export const zActionCurrentDisposition = z.object({
@@ -89,7 +184,9 @@ export const zActionCurrentDisposition = z.object({
  * ActionDecisionReceiptRead
  */
 export const zActionDecisionReceiptRead = z.object({
-    document: z.record(z.string(), z.unknown()),
+    document: z.object({
+        copy_result: zActionCopyResult.nullish()
+    }),
     document_sha256: z.string(),
     chain_entry: z.object({
         sequence: z.int(),
@@ -120,7 +217,9 @@ export const zActionDryRunRead = z.object({
                     'set_status',
                     'duplicate_ad_with_creative',
                     'duplicate_adset',
-                    'duplicate_ad_with_creative_v2'
+                    'duplicate_ad_with_creative_v2',
+                    'duplicate_campaign_tree',
+                    'duplicate_ad_set_tree'
                 ]),
                 target_entity: z.object({
                     type: z.string(),
@@ -157,7 +256,9 @@ export const zActionDryRunRead = z.object({
                     'set_status',
                     'duplicate_ad_with_creative',
                     'duplicate_adset',
-                    'duplicate_ad_with_creative_v2'
+                    'duplicate_ad_with_creative_v2',
+                    'duplicate_campaign_tree',
+                    'duplicate_ad_set_tree'
                 ]),
                 target_entity: z.object({
                     type: z.string(),
@@ -181,9 +282,38 @@ export const zActionPolicyRead = z.object({
     data: z.object({
         id: z.int().nullable(),
         workspace_id: z.int(),
-        execution_mode: z.enum(['ask', 'full']),
+        execution_mode: z.enum([
+            'ask',
+            'auto',
+            'full'
+        ]),
+        agent_mode: z.enum([
+            'ask',
+            'auto',
+            'full'
+        ]),
+        auto_permissions: z.object({
+            pause: z.boolean(),
+            activate_ad: z.boolean(),
+            activate_campaign_or_ad_set: z.boolean(),
+            lower_budget: z.boolean(),
+            raise_budget: z.boolean(),
+            upload_image: z.boolean(),
+            create_paused_ad: z.boolean(),
+            create_or_duplicate_ad_set: z.boolean(),
+            create_campaign: z.boolean(),
+            create_automation: z.boolean(),
+            edit_automation: z.boolean(),
+            turn_on_automation: z.boolean()
+        }),
         outcome_check_after_hours: z.int(),
-        anomaly_threshold_percent: z.string()
+        anomaly_threshold_percent: z.string(),
+        account_policy: z.object({
+            daily_budget_ceiling_minor: z.string().regex(/^[0-9]+$/).nullable(),
+            currency: z.string().nullable(),
+            revision: z.int(),
+            note: z.string()
+        }).optional()
     })
 });
 
@@ -286,54 +416,6 @@ export const zActionProposalInput = z.object({
             idempotency_key: z.string().max(255).optional()
         }),
         z.object({
-            type: z.enum(['replace_creative']),
-            target_entity: z.object({
-                type: z.enum([
-                    'ad_account',
-                    'campaign',
-                    'ad_set',
-                    'ad'
-                ]),
-                id: z.string().max(128),
-                name: z.string().max(255).nullish()
-            }),
-            params: z.record(z.string(), z.never()),
-            rationale: z.string().max(2000),
-            idempotency_key: z.string().max(255).optional()
-        }),
-        z.object({
-            type: z.enum(['shift_spend']),
-            target_entity: z.object({
-                type: z.enum([
-                    'ad_account',
-                    'campaign',
-                    'ad_set',
-                    'ad'
-                ]),
-                id: z.string().max(128),
-                name: z.string().max(255).nullish()
-            }),
-            params: z.record(z.string(), z.never()),
-            rationale: z.string().max(2000),
-            idempotency_key: z.string().max(255).optional()
-        }),
-        z.object({
-            type: z.enum(['rollback']),
-            target_entity: z.object({
-                type: z.enum([
-                    'ad_account',
-                    'campaign',
-                    'ad_set',
-                    'ad'
-                ]),
-                id: z.string().max(128),
-                name: z.string().max(255).nullish()
-            }),
-            params: z.record(z.string(), z.never()),
-            rationale: z.string().max(2000),
-            idempotency_key: z.string().max(255).optional()
-        }),
-        z.object({
             type: z.enum(['create_campaign']),
             target_entity: z.object({
                 type: z.enum([
@@ -400,42 +482,6 @@ export const zActionProposalInput = z.object({
                 content_sha256: z.string().regex(/^[a-f0-9]{64}$/),
                 mime_type: z.string().max(255).nullish(),
                 size_bytes: z.int().gte(1).nullish()
-            }),
-            rationale: z.string().max(2000),
-            idempotency_key: z.string().max(255).optional()
-        }),
-        z.object({
-            type: z.enum(['adjust_budget']),
-            target_entity: z.object({
-                type: z.enum([
-                    'ad_account',
-                    'campaign',
-                    'ad_set',
-                    'ad'
-                ]),
-                id: z.string().max(128),
-                name: z.string().max(255).nullish()
-            }),
-            params: z.object({
-                new_daily_budget_minor: z.int().gte(1)
-            }),
-            rationale: z.string().max(2000),
-            idempotency_key: z.string().max(255).optional()
-        }),
-        z.object({
-            type: z.enum(['set_status']),
-            target_entity: z.object({
-                type: z.enum([
-                    'ad_account',
-                    'campaign',
-                    'ad_set',
-                    'ad'
-                ]),
-                id: z.string().max(128),
-                name: z.string().max(255).nullish()
-            }),
-            params: z.object({
-                status: z.enum(['active', 'paused'])
             }),
             rationale: z.string().max(2000),
             idempotency_key: z.string().max(255).optional()
@@ -538,7 +584,9 @@ export const zActionProposalRead = z.object({
                 'set_status',
                 'duplicate_ad_with_creative',
                 'duplicate_adset',
-                'duplicate_ad_with_creative_v2'
+                'duplicate_ad_with_creative_v2',
+                'duplicate_campaign_tree',
+                'duplicate_ad_set_tree'
             ]),
             target_entity: z.object({
                 type: z.string(),
@@ -593,11 +641,15 @@ export const zActionReadItem = z.object({
         'set_status',
         'duplicate_ad_with_creative',
         'duplicate_adset',
-        'duplicate_ad_with_creative_v2'
+        'duplicate_ad_with_creative_v2',
+        'duplicate_campaign_tree',
+        'duplicate_ad_set_tree'
     ]),
     target_entity_type: z.string(),
     target_entity_id: z.string(),
     target_entity_name: z.string().nullable(),
+    automation_context: z.record(z.string(), z.unknown()).optional(),
+    copy_result: zActionCopyResult.nullish(),
     counted_evidence: z.object({
         target: z.object({
             kind: z.string(),
@@ -612,6 +664,10 @@ export const zActionReadItem = z.object({
         }).nullable(),
         currency: z.string().nullable(),
         currency_note: z.string(),
+        conversion_definition: z.object({
+            version: z.string(),
+            events: z.array(z.string())
+        }).optional(),
         meta_reported: z.object({
             inline_link_clicks: z.int().nullable(),
             purchase_count: z.int().nullable(),
@@ -622,7 +678,8 @@ export const zActionReadItem = z.object({
         counted: z.object({
             arrivals: z.int().nullable(),
             purchase_count: z.int().nullable(),
-            purchase_value: z.string().nullable()
+            purchase_value: z.string().nullable(),
+            observed_conversions: z.int().nullish()
         }),
         coverage: z.object({
             arrivals: z.object({
@@ -648,7 +705,8 @@ export const zActionReadItem = z.object({
         type: z.enum([
             'user',
             'agent',
-            'system'
+            'system',
+            'automation'
         ]),
         name: z.string().optional()
     }).optional(),
@@ -990,620 +1048,6 @@ export const zActionRuleWriteRead = z.object({
 });
 
 /**
- * AdTest
- */
-export const zAdTest = z.object({
-    id: z.string(),
-    workspace_id: z.int(),
-    platform_ad_account_id: z.int(),
-    ad_set_id: z.string(),
-    axis: z.string(),
-    event_name: z.string(),
-    arrivals_floor: z.int(),
-    minimum_conversions: z.int(),
-    maximum_days: z.int(),
-    maximum_spend_minor: z.string().nullable(),
-    anomaly_threshold_percent: z.string(),
-    currency: z.string(),
-    timezone: z.string(),
-    first_day: z.iso.datetime(),
-    created_at: z.iso.datetime(),
-    updated_at: z.iso.datetime(),
-    count_health_click_threshold: z.int().nullable()
-});
-
-/**
- * AdTestCreateRead
- */
-export const zAdTestCreateRead = z.object({
-    test: z.object({
-        id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-        workspace_id: z.int(),
-        platform_ad_account_id: z.int(),
-        ad_set_id: z.string().max(128).regex(/^[0-9]+$/),
-        axis: z.enum([
-            'hook',
-            'angle',
-            'visual',
-            'offer',
-            'format',
-            'landing'
-        ]),
-        event_name: z.string(),
-        arrivals_floor: z.int(),
-        count_health_click_threshold: z.int().nullish(),
-        minimum_conversions: z.int(),
-        maximum_days: z.int(),
-        maximum_spend_minor: z.string().nullable(),
-        anomaly_threshold_percent: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-        first_day: z.iso.date(),
-        timezone: z.string(),
-        currency: z.string().regex(/^[A-Z]{3}$/),
-        created_at: z.iso.datetime().nullable(),
-        members: z.array(z.object({
-            ad_id: z.string().max(128).regex(/^[0-9]+$/),
-            position: z.int(),
-            baseline_host: z.string().nullish(),
-            baseline_path: z.string().nullish()
-        })),
-        pause_proposals: z.array(z.object({
-            ad_id: z.string().max(128).regex(/^[0-9]+$/),
-            status: z.enum([
-                'pending',
-                'proposed',
-                'skipped',
-                'expired'
-            ]),
-            reason: z.enum([
-                'already_paused',
-                'deleted',
-                'archived',
-                'campaign_paused',
-                'adset_paused',
-                'decision_window_elapsed'
-            ]).nullable(),
-            decision_deadline_at: z.iso.datetime()
-        })),
-        verdict: z.object({
-            outcome: z.enum([
-                'winner',
-                'no_clear_winner',
-                'not_judged',
-                'halted'
-            ]).nullable(),
-            winner_ad_id: z.string().max(128).regex(/^[0-9]+$/).nullable(),
-            reason: z.string().nullable(),
-            halt_details: z.object({
-                ad_id: z.string().optional(),
-                effective_status: z.enum(['DISAPPROVED', 'WITH_ISSUES']).optional(),
-                date: z.iso.date().optional(),
-                link_clicks: z.int().optional(),
-                counted_arrivals: z.int().optional(),
-                ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/).optional(),
-                baseline: z.object({
-                    host: z.string(),
-                    path: z.string()
-                }).optional(),
-                observed_destinations: z.array(z.object({
-                    host: z.string(),
-                    path: z.string(),
-                    counted_arrivals: z.int()
-                })).optional()
-            }).nullish(),
-            window_start: z.iso.date().nullable(),
-            window_end: z.iso.date().nullable(),
-            concluded_at: z.iso.datetime().nullable(),
-            members: z.array(z.object({
-                ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                state: z.enum([
-                    'not_delivered',
-                    'insufficient',
-                    'ranked',
-                    'facts_unavailable',
-                    'halted'
-                ]),
-                rank: z.int().nullable(),
-                spend: z.string().nullable(),
-                impressions: z.int().nullable(),
-                counted_arrivals: z.int().nullable(),
-                recorded_conversions: z.int().nullable(),
-                admitted_conversions: z.int().nullable(),
-                spend_per_recorded_conversion: z.string().nullable(),
-                covered_days: z.array(z.iso.date())
-            })),
-            daily_facts: z.array(z.object({
-                date: z.iso.date(),
-                ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-                ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                spend_minor: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-                spend: z.string().nullable(),
-                impressions: z.int().nullable(),
-                inline_link_clicks: z.int().nullish(),
-                counted_arrivals: z.int().nullable(),
-                recorded_conversions: z.int().nullable(),
-                admitted_conversions: z.int().nullable()
-            }))
-        }).nullable()
-    })
-});
-
-/**
- * AdTestDailyFactRead
- */
-export const zAdTestDailyFactRead = z.object({
-    date: z.iso.date(),
-    ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-    ad_id: z.string().max(128).regex(/^[0-9]+$/),
-    spend_minor: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-    spend: z.string().nullable(),
-    impressions: z.int().nullable(),
-    inline_link_clicks: z.int().nullish(),
-    counted_arrivals: z.int().nullable(),
-    recorded_conversions: z.int().nullable(),
-    admitted_conversions: z.int().nullable()
-});
-
-/**
- * AdTestEventChoice
- */
-export const zAdTestEventChoice = z.object({
-    event_name: z.string(),
-    recorded_count: z.int()
-});
-
-/**
- * AdTestListRead
- */
-export const zAdTestListRead = z.object({
-    tests: z.object({
-        current_page: z.int(),
-        data: z.array(z.object({
-            id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-            workspace_id: z.int(),
-            platform_ad_account_id: z.int(),
-            ad_set_id: z.string().max(128).regex(/^[0-9]+$/),
-            axis: z.enum([
-                'hook',
-                'angle',
-                'visual',
-                'offer',
-                'format',
-                'landing'
-            ]),
-            event_name: z.string(),
-            arrivals_floor: z.int(),
-            count_health_click_threshold: z.int().nullish(),
-            minimum_conversions: z.int(),
-            maximum_days: z.int(),
-            maximum_spend_minor: z.string().nullable(),
-            anomaly_threshold_percent: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-            first_day: z.iso.date(),
-            timezone: z.string(),
-            currency: z.string().regex(/^[A-Z]{3}$/),
-            created_at: z.iso.datetime().nullable(),
-            members: z.array(z.object({
-                ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                position: z.int(),
-                baseline_host: z.string().nullish(),
-                baseline_path: z.string().nullish()
-            })),
-            pause_proposals: z.array(z.object({
-                ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                status: z.enum([
-                    'pending',
-                    'proposed',
-                    'skipped',
-                    'expired'
-                ]),
-                reason: z.enum([
-                    'already_paused',
-                    'deleted',
-                    'archived',
-                    'campaign_paused',
-                    'adset_paused',
-                    'decision_window_elapsed'
-                ]).nullable(),
-                decision_deadline_at: z.iso.datetime()
-            })),
-            verdict: z.object({
-                outcome: z.enum([
-                    'winner',
-                    'no_clear_winner',
-                    'not_judged',
-                    'halted'
-                ]).nullable(),
-                winner_ad_id: z.string().max(128).regex(/^[0-9]+$/).nullable(),
-                reason: z.string().nullable(),
-                halt_details: z.object({
-                    ad_id: z.string().optional(),
-                    effective_status: z.enum(['DISAPPROVED', 'WITH_ISSUES']).optional(),
-                    date: z.iso.date().optional(),
-                    link_clicks: z.int().optional(),
-                    counted_arrivals: z.int().optional(),
-                    ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/).optional(),
-                    baseline: z.object({
-                        host: z.string(),
-                        path: z.string()
-                    }).optional(),
-                    observed_destinations: z.array(z.object({
-                        host: z.string(),
-                        path: z.string(),
-                        counted_arrivals: z.int()
-                    })).optional()
-                }).nullish(),
-                window_start: z.iso.date().nullable(),
-                window_end: z.iso.date().nullable(),
-                concluded_at: z.iso.datetime().nullable(),
-                members: z.array(z.object({
-                    ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                    state: z.enum([
-                        'not_delivered',
-                        'insufficient',
-                        'ranked',
-                        'facts_unavailable',
-                        'halted'
-                    ]),
-                    rank: z.int().nullable(),
-                    spend: z.string().nullable(),
-                    impressions: z.int().nullable(),
-                    counted_arrivals: z.int().nullable(),
-                    recorded_conversions: z.int().nullable(),
-                    admitted_conversions: z.int().nullable(),
-                    spend_per_recorded_conversion: z.string().nullable(),
-                    covered_days: z.array(z.iso.date())
-                })),
-                daily_facts: z.array(z.object({
-                    date: z.iso.date(),
-                    ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-                    ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                    spend_minor: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-                    spend: z.string().nullable(),
-                    impressions: z.int().nullable(),
-                    inline_link_clicks: z.int().nullish(),
-                    counted_arrivals: z.int().nullable(),
-                    recorded_conversions: z.int().nullable(),
-                    admitted_conversions: z.int().nullable()
-                }))
-            }).nullable()
-        })),
-        first_page_url: z.string().nullable(),
-        from: z.int().nullable(),
-        last_page: z.int(),
-        last_page_url: z.string().nullable(),
-        links: z.array(z.object({
-            active: z.boolean(),
-            label: z.string(),
-            url: z.string().nullable()
-        })),
-        next_page_url: z.string().nullable(),
-        path: z.string(),
-        per_page: z.int(),
-        prev_page_url: z.string().nullable(),
-        to: z.int().nullable(),
-        total: z.int()
-    }),
-    observed_conversion_events_available: z.boolean(),
-    observed_conversion_events: z.array(z.object({
-        event_name: z.string(),
-        recorded_count: z.int()
-    }))
-});
-
-/**
- * AdTestRead
- */
-export const zAdTestRead = z.object({
-    id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-    workspace_id: z.int(),
-    platform_ad_account_id: z.int(),
-    ad_set_id: z.string().max(128).regex(/^[0-9]+$/),
-    axis: z.enum([
-        'hook',
-        'angle',
-        'visual',
-        'offer',
-        'format',
-        'landing'
-    ]),
-    event_name: z.string(),
-    arrivals_floor: z.int(),
-    count_health_click_threshold: z.int().nullish(),
-    minimum_conversions: z.int(),
-    maximum_days: z.int(),
-    maximum_spend_minor: z.string().nullable(),
-    anomaly_threshold_percent: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-    first_day: z.iso.date(),
-    timezone: z.string(),
-    currency: z.string().regex(/^[A-Z]{3}$/),
-    created_at: z.iso.datetime().nullable(),
-    members: z.array(z.object({
-        ad_id: z.string().max(128).regex(/^[0-9]+$/),
-        position: z.int(),
-        baseline_host: z.string().nullish(),
-        baseline_path: z.string().nullish()
-    })),
-    pause_proposals: z.array(z.object({
-        ad_id: z.string().max(128).regex(/^[0-9]+$/),
-        status: z.enum([
-            'pending',
-            'proposed',
-            'skipped',
-            'expired'
-        ]),
-        reason: z.enum([
-            'already_paused',
-            'deleted',
-            'archived',
-            'campaign_paused',
-            'adset_paused',
-            'decision_window_elapsed'
-        ]).nullable(),
-        decision_deadline_at: z.iso.datetime()
-    })),
-    verdict: z.object({
-        outcome: z.enum([
-            'winner',
-            'no_clear_winner',
-            'not_judged',
-            'halted'
-        ]).nullable(),
-        winner_ad_id: z.string().max(128).regex(/^[0-9]+$/).nullable(),
-        reason: z.string().nullable(),
-        halt_details: z.object({
-            ad_id: z.string().optional(),
-            effective_status: z.enum(['DISAPPROVED', 'WITH_ISSUES']).optional(),
-            date: z.iso.date().optional(),
-            link_clicks: z.int().optional(),
-            counted_arrivals: z.int().optional(),
-            ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/).optional(),
-            baseline: z.object({
-                host: z.string(),
-                path: z.string()
-            }).optional(),
-            observed_destinations: z.array(z.object({
-                host: z.string(),
-                path: z.string(),
-                counted_arrivals: z.int()
-            })).optional()
-        }).nullish(),
-        window_start: z.iso.date().nullable(),
-        window_end: z.iso.date().nullable(),
-        concluded_at: z.iso.datetime().nullable(),
-        members: z.array(z.object({
-            ad_id: z.string().max(128).regex(/^[0-9]+$/),
-            state: z.enum([
-                'not_delivered',
-                'insufficient',
-                'ranked',
-                'facts_unavailable',
-                'halted'
-            ]),
-            rank: z.int().nullable(),
-            spend: z.string().nullable(),
-            impressions: z.int().nullable(),
-            counted_arrivals: z.int().nullable(),
-            recorded_conversions: z.int().nullable(),
-            admitted_conversions: z.int().nullable(),
-            spend_per_recorded_conversion: z.string().nullable(),
-            covered_days: z.array(z.iso.date())
-        })),
-        daily_facts: z.array(z.object({
-            date: z.iso.date(),
-            ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-            ad_id: z.string().max(128).regex(/^[0-9]+$/),
-            spend_minor: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-            spend: z.string().nullable(),
-            impressions: z.int().nullable(),
-            inline_link_clicks: z.int().nullish(),
-            counted_arrivals: z.int().nullable(),
-            recorded_conversions: z.int().nullable(),
-            admitted_conversions: z.int().nullable()
-        }))
-    }).nullable()
-});
-
-/**
- * AdTestShowRead
- */
-export const zAdTestShowRead = z.object({
-    test: z.object({
-        id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-        workspace_id: z.int(),
-        platform_ad_account_id: z.int(),
-        ad_set_id: z.string().max(128).regex(/^[0-9]+$/),
-        axis: z.enum([
-            'hook',
-            'angle',
-            'visual',
-            'offer',
-            'format',
-            'landing'
-        ]),
-        event_name: z.string(),
-        arrivals_floor: z.int(),
-        count_health_click_threshold: z.int().nullish(),
-        minimum_conversions: z.int(),
-        maximum_days: z.int(),
-        maximum_spend_minor: z.string().nullable(),
-        anomaly_threshold_percent: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-        first_day: z.iso.date(),
-        timezone: z.string(),
-        currency: z.string().regex(/^[A-Z]{3}$/),
-        created_at: z.iso.datetime().nullable(),
-        members: z.array(z.object({
-            ad_id: z.string().max(128).regex(/^[0-9]+$/),
-            position: z.int(),
-            baseline_host: z.string().nullish(),
-            baseline_path: z.string().nullish()
-        })),
-        pause_proposals: z.array(z.object({
-            ad_id: z.string().max(128).regex(/^[0-9]+$/),
-            status: z.enum([
-                'pending',
-                'proposed',
-                'skipped',
-                'expired'
-            ]),
-            reason: z.enum([
-                'already_paused',
-                'deleted',
-                'archived',
-                'campaign_paused',
-                'adset_paused',
-                'decision_window_elapsed'
-            ]).nullable(),
-            decision_deadline_at: z.iso.datetime()
-        })),
-        verdict: z.object({
-            outcome: z.enum([
-                'winner',
-                'no_clear_winner',
-                'not_judged',
-                'halted'
-            ]).nullable(),
-            winner_ad_id: z.string().max(128).regex(/^[0-9]+$/).nullable(),
-            reason: z.string().nullable(),
-            halt_details: z.object({
-                ad_id: z.string().optional(),
-                effective_status: z.enum(['DISAPPROVED', 'WITH_ISSUES']).optional(),
-                date: z.iso.date().optional(),
-                link_clicks: z.int().optional(),
-                counted_arrivals: z.int().optional(),
-                ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/).optional(),
-                baseline: z.object({
-                    host: z.string(),
-                    path: z.string()
-                }).optional(),
-                observed_destinations: z.array(z.object({
-                    host: z.string(),
-                    path: z.string(),
-                    counted_arrivals: z.int()
-                })).optional()
-            }).nullish(),
-            window_start: z.iso.date().nullable(),
-            window_end: z.iso.date().nullable(),
-            concluded_at: z.iso.datetime().nullable(),
-            members: z.array(z.object({
-                ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                state: z.enum([
-                    'not_delivered',
-                    'insufficient',
-                    'ranked',
-                    'facts_unavailable',
-                    'halted'
-                ]),
-                rank: z.int().nullable(),
-                spend: z.string().nullable(),
-                impressions: z.int().nullable(),
-                counted_arrivals: z.int().nullable(),
-                recorded_conversions: z.int().nullable(),
-                admitted_conversions: z.int().nullable(),
-                spend_per_recorded_conversion: z.string().nullable(),
-                covered_days: z.array(z.iso.date())
-            })),
-            daily_facts: z.array(z.object({
-                date: z.iso.date(),
-                ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-                ad_id: z.string().max(128).regex(/^[0-9]+$/),
-                spend_minor: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-                spend: z.string().nullable(),
-                impressions: z.int().nullable(),
-                inline_link_clicks: z.int().nullish(),
-                counted_arrivals: z.int().nullable(),
-                recorded_conversions: z.int().nullable(),
-                admitted_conversions: z.int().nullable()
-            }))
-        }).nullable()
-    })
-});
-
-/**
- * AdTestVerdictMemberRead
- */
-export const zAdTestVerdictMemberRead = z.object({
-    ad_id: z.string().max(128).regex(/^[0-9]+$/),
-    state: z.enum([
-        'not_delivered',
-        'insufficient',
-        'ranked',
-        'facts_unavailable',
-        'halted'
-    ]),
-    rank: z.int().nullable(),
-    spend: z.string().nullable(),
-    impressions: z.int().nullable(),
-    counted_arrivals: z.int().nullable(),
-    recorded_conversions: z.int().nullable(),
-    admitted_conversions: z.int().nullable(),
-    spend_per_recorded_conversion: z.string().nullable(),
-    covered_days: z.array(z.iso.date())
-});
-
-/**
- * AdTestVerdictRead
- */
-export const zAdTestVerdictRead = z.object({
-    outcome: z.enum([
-        'winner',
-        'no_clear_winner',
-        'not_judged',
-        'halted'
-    ]).nullable(),
-    winner_ad_id: z.string().max(128).regex(/^[0-9]+$/).nullable(),
-    reason: z.string().nullable(),
-    halt_details: z.object({
-        ad_id: z.string().optional(),
-        effective_status: z.enum(['DISAPPROVED', 'WITH_ISSUES']).optional(),
-        date: z.iso.date().optional(),
-        link_clicks: z.int().optional(),
-        counted_arrivals: z.int().optional(),
-        ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/).optional(),
-        baseline: z.object({
-            host: z.string(),
-            path: z.string()
-        }).optional(),
-        observed_destinations: z.array(z.object({
-            host: z.string(),
-            path: z.string(),
-            counted_arrivals: z.int()
-        })).optional()
-    }).nullish(),
-    window_start: z.iso.date().nullable(),
-    window_end: z.iso.date().nullable(),
-    concluded_at: z.iso.datetime().nullable(),
-    members: z.array(z.object({
-        ad_id: z.string().max(128).regex(/^[0-9]+$/),
-        state: z.enum([
-            'not_delivered',
-            'insufficient',
-            'ranked',
-            'facts_unavailable',
-            'halted'
-        ]),
-        rank: z.int().nullable(),
-        spend: z.string().nullable(),
-        impressions: z.int().nullable(),
-        counted_arrivals: z.int().nullable(),
-        recorded_conversions: z.int().nullable(),
-        admitted_conversions: z.int().nullable(),
-        spend_per_recorded_conversion: z.string().nullable(),
-        covered_days: z.array(z.iso.date())
-    })),
-    daily_facts: z.array(z.object({
-        date: z.iso.date(),
-        ad_test_member_id: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
-        ad_id: z.string().max(128).regex(/^[0-9]+$/),
-        spend_minor: z.string().regex(/^[0-9]+(?:\.[0-9]+)?$/),
-        spend: z.string().nullable(),
-        impressions: z.int().nullable(),
-        inline_link_clicks: z.int().nullish(),
-        counted_arrivals: z.int().nullable(),
-        recorded_conversions: z.int().nullable(),
-        admitted_conversions: z.int().nullable()
-    }))
-});
-
-/**
  * AgentContextAuthError
  */
 export const zAgentContextAuthError = z.object({
@@ -1644,9 +1088,23 @@ export const zApiRouteNotFound = z.object({
 export const zCookieDeclarationItem = z.object({
     name: z.string(),
     provider_domain: z.string(),
+    provider_name: z.string().nullish(),
+    duration: z.string().nullish(),
+    type: z.enum([
+        'cookie',
+        'local_storage',
+        'session_storage'
+    ]).optional(),
     party: z.enum(['first', 'third']),
     expiry: z.string(),
-    purpose: z.string().nullable()
+    purpose: z.string().nullable(),
+    consent_phase: z.enum([
+        'before_consent',
+        'after_accept',
+        'when_allowed'
+    ]),
+    source: z.enum(['scan', 'plainrouter']),
+    condition: z.string().nullable()
 });
 
 /**
@@ -1675,6 +1133,56 @@ export const zCookieDeclaration = z.object({
             cookies: z.array(zCookieDeclarationItem),
             storage_keys: z.array(zCookieDeclarationItem)
         })
+    }),
+    scan_status: z.enum([
+        'current',
+        'stale',
+        'unknown'
+    ]),
+    scans: z.array(z.object({
+        hostname: z.string(),
+        scan_date: z.iso.datetime().nullable(),
+        scan_status: z.enum([
+            'current',
+            'stale',
+            'unknown'
+        ]),
+        last_attempt_status: z.string().nullable(),
+        truncated: z.boolean(),
+        passes: z.object({
+            before_consent: z.object({
+                status: z.enum([
+                    'complete',
+                    'partial',
+                    'failed',
+                    'not_run'
+                ]),
+                pages_scanned: z.int(),
+                error_code: z.string().nullable()
+            }),
+            after_accept: z.object({
+                status: z.enum([
+                    'complete',
+                    'partial',
+                    'failed',
+                    'not_run'
+                ]),
+                pages_scanned: z.int(),
+                error_code: z.string().nullable()
+            })
+        })
+    })),
+    coverage: z.object({
+        before_consent: z.enum([
+            'complete',
+            'incomplete',
+            'unknown'
+        ]),
+        after_accept: z.enum([
+            'complete',
+            'incomplete',
+            'unknown'
+        ])
     })
 });
 
@@ -1721,7 +1229,7 @@ export const zCreativeIntakeRejected = z.object({
 /**
  * CreativeIntakeTags
  *
- * Optional flat map of at most 32 string tags; reserved keys count toward the cap. For a creative from an outside tool, set generator and generator_job, plus parent_creative for a variation. Values are stored unchanged. PlainRouter’s own creative tools will set these on every creative they make; intake performs no generation, rendering or scoring.
+ * Optional flat map of at most 32 string tags; reserved keys count toward the cap. For a creative from an outside tool, set generator and generator_job, plus parent_creative for a variation. Values are stored unchanged; intake performs no generation, rendering or scoring.
  */
 export const zCreativeIntakeTags = z.object({
     generator: z.string().min(1).max(64).regex(/^[a-z0-9-]{1,64}$/).optional(),
@@ -1730,65 +1238,49 @@ export const zCreativeIntakeTags = z.object({
 });
 
 /**
- * CreativeMcpGrantOperation
- *
- * Workspace grants alone authorize creative MCP tools. Read: list_templates, get_render, list_creatives, preview_creatives. Write: render_ad, resume_render. No advertising account is required; account_id and platform_ad_account_id are refused. Images enter the library by upload or launch.creatives.store-from-url; render_ad renders a template over a library image.
+ * CreativeUrlImportRead
  */
-export const zCreativeMcpGrantOperation = z.enum([
-    'launch.creatives.index',
-    'launch.templates.index',
-    'launch.renders.show',
-    'launch.creatives.preview',
-    'launch.renders.store',
-    'launch.renders.resume'
-]);
-
-/**
- * CreativeMcpPreview
- *
- * Missing derivatives return pending and queue a creative-queue build, including creatives created before these tools shipped. No image bytes are sent to the model.
- */
-export const zCreativeMcpPreview = z.object({
-    id: z.string(),
-    state: z.enum([
-        'pending',
-        'ready',
-        'refused'
-    ]),
-    url: z.string().optional(),
-    mime_type: z.enum(['image/jpeg']).optional(),
-    width: z.int().optional(),
-    height: z.int().optional(),
-    byte_size: z.int().optional(),
-    expires_at: z.string().optional()
+export const zCreativeUrlImportRead = z.object({
+    import: z.object({
+        id: z.string().regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
+        status: z.enum([
+            'pending',
+            'done',
+            'failed'
+        ]),
+        outcome: z.enum(['created', 'duplicate']).nullable(),
+        creative: z.object({
+            id: z.string().regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/),
+            fingerprint: z.string(),
+            type: z.enum(['image', 'video']),
+            mime_type: z.string(),
+            byte_size: z.int(),
+            width: z.int().nullable(),
+            height: z.int().nullable(),
+            aspect_ratio: z.number().nullable(),
+            duration_ms: z.int().nullable(),
+            original_filename: z.string().nullish(),
+            source_ref: z.string().nullable(),
+            tags: z.union([
+                z.record(z.string(), z.string()),
+                z.array(z.string()).max(0)
+            ]),
+            status: z.enum([
+                'draft',
+                'approved',
+                'retired'
+            ]),
+            created_at: z.string().nullable(),
+            updated_at: z.string().nullable()
+        }).nullable(),
+        error: z.object({
+            code: z.string(),
+            message: z.string()
+        }).nullable(),
+        created_at: z.string().nullable(),
+        updated_at: z.string().nullable()
+    })
 });
-
-/**
- * CreativeMcpRefusal
- */
-export const zCreativeMcpRefusal = z.enum([
-    'request_key_conflict',
-    'rate_limited',
-    'invalid_arguments',
-    'insufficient_scope',
-    'invalid_token',
-    'not_found',
-    'workspace_required'
-]);
-
-/**
- * CreativeMcpTool
- *
- * Rendering: 6/minute per grant and 12/minute per workspace. Reads and preview signing share 60/minute per grant. list_creatives returns metadata and unchanged Library provenance, accepts kind/status filters and an ID cursor, and returns at most 50 items per page without storage keys or URLs. Matching request_key replays return the original job without reservation, queueing or write-limit counting. Changed normalized payloads return request_key_conflict. Resume queues held states only; running states return inspect guidance.
- */
-export const zCreativeMcpTool = z.enum([
-    'list_templates',
-    'render_ad',
-    'get_render',
-    'resume_render',
-    'list_creatives',
-    'preview_creatives'
-]);
 
 /**
  * DeliveryStatus
@@ -1805,7 +1297,8 @@ export const zDeliveryStatus = z.enum([
     'expired',
     'skipped:consent',
     'skipped:no_destination',
-    'skipped:duplicate'
+    'skipped:duplicate',
+    'skipped:lifecycle'
 ]);
 
 /**
@@ -1908,29 +1401,6 @@ export const zDestination = z.object({
 });
 
 /**
- * DraftBatchMode
- */
-export const zDraftBatchMode = z.enum([
-    'duplicate_adset',
-    'duplicate_adset_per_media',
-    'add_to_adset'
-]);
-
-/**
- * DraftBatchFileImportRequest
- */
-export const zDraftBatchFileImportRequest = z.object({
-    file: z.string(),
-    source_adset_id: z.string().regex(/^[0-9]+$/),
-    source_ad_id: z.string().regex(/^[0-9]+$/),
-    mode: zDraftBatchMode,
-    folder_to_adset: z.boolean().optional(),
-    grouping_enabled: z.boolean().optional(),
-    account_id: z.int().gte(1).optional(),
-    workspace_id: z.int().gte(1).optional()
-});
-
-/**
  * EmqSnapshot
  */
 export const zEmqSnapshot = z.object({
@@ -2018,7 +1488,9 @@ export const zLaunchIntentRead = z.object({
                 'set_status',
                 'duplicate_ad_with_creative',
                 'duplicate_adset',
-                'duplicate_ad_with_creative_v2'
+                'duplicate_ad_with_creative_v2',
+                'duplicate_campaign_tree',
+                'duplicate_ad_set_tree'
             ]),
             verification_result: z.string().nullable(),
             external_ids: z.unknown()
@@ -2053,6 +1525,16 @@ export const zLaunchPolicy = z.object({
     status: z.string(),
     created_at: z.iso.datetime().nullable(),
     updated_at: z.iso.datetime().nullable()
+});
+
+/**
+ * LauncherUnavailable
+ */
+export const zLauncherUnavailable = z.object({
+    error: z.object({
+        code: z.enum(['launcher_unavailable']),
+        message: z.string()
+    })
 });
 
 /**
@@ -2402,6 +1884,64 @@ export const zWorkspaceLockTimeout = z.object({
     })
 });
 
+export const zGetAuditEventsPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetAuditEventsQuery = z.object({
+    limit: z.int().gte(1).lte(500).optional().default(100),
+    cursor: z.string().max(4096).optional(),
+    from: z.iso.datetime().optional(),
+    to: z.iso.datetime().optional()
+});
+
+/**
+ * Exact web export event fields, in ascending sequence order.
+ */
+export const zGetAuditEventsResponse = z.object({
+    data: z.array(zActionAuditExportEvent).max(500),
+    next_cursor: z.string().nullable(),
+    note: z.string()
+});
+
+export const zVerifyAuditEventsPath = z.object({
+    workspace: z.int()
+});
+
+/**
+ * Same audit verifier result, plus current snapshot head and sequence bounds.
+ */
+export const zVerifyAuditEventsResponse = z.object({
+    valid: z.boolean(),
+    issues: z.array(z.string()),
+    row_count: z.int(),
+    first_sequence: z.int().nullable(),
+    last_sequence: z.int().nullable(),
+    head_hash: z.string().nullable(),
+    verification: z.object({
+        legacy: z.object({
+            classification: z.enum(['v1_non_recomputable']),
+            row_count: z.int(),
+            first_sequence: z.int().nullable(),
+            last_sequence: z.int().nullable(),
+            predecessor_continuity: z.boolean()
+        }),
+        v2: z.object({
+            classification: z.enum(['v2_recomputable']),
+            row_count: z.int(),
+            cryptographically_recomputable: z.boolean(),
+            verification_scope: z.enum(['current_database_snapshot']),
+            tail_deletion_detection: z.enum(['not_externally_anchored'])
+        }),
+        checkpoint: z.object({
+            present: z.boolean(),
+            valid: z.boolean().nullable()
+        }),
+        issues: z.array(z.string())
+    }),
+    note: z.string()
+});
+
 export const zActionsApiDryRunBody = zActionProposalInput;
 
 export const zActionsApiDryRunPath = z.object({
@@ -2715,64 +2255,6 @@ export const zActionsRulesUpdatePath = z.object({
  */
 export const zActionsRulesUpdateResponse = zActionRuleWriteRead;
 
-export const zActionsTestsApiIndexPath = z.object({
-    workspace: z.int()
-});
-
-export const zActionsTestsApiIndexQuery = z.object({
-    per_page: z.int().gte(1).lte(100).optional(),
-    page: z.int().gte(1).lte(10000000000000000).optional()
-});
-
-/**
- * Tests and observed conversion event choices.
- */
-export const zActionsTestsApiIndexResponse = zAdTestListRead;
-
-/**
- * A Test using ads present in the selected mirrored Meta ad set.
- */
-export const zActionsTestsApiStoreBody = z.object({
-    platform_ad_account_id: z.int().gte(1),
-    ad_set_id: z.string().max(128).regex(/^[0-9]+$/),
-    member_ad_ids: z.array(z.string().max(128).regex(/^[0-9]+$/)).min(2).max(4),
-    axis: z.enum([
-        'hook',
-        'angle',
-        'visual',
-        'offer',
-        'format',
-        'landing'
-    ]),
-    event_name: z.string().min(1).max(255),
-    arrivals_floor: z.int().gte(50).optional(),
-    minimum_conversions: z.int().gte(1).optional(),
-    maximum_days: z.int().gte(3).lte(30).optional(),
-    maximum_spend_minor: z.union([
-        z.string().regex(/^[1-9][0-9]{0,17}$/),
-        z.int().gte(1).lte(9223372036854776000)
-    ]).nullish()
-});
-
-export const zActionsTestsApiStorePath = z.object({
-    workspace: z.int()
-});
-
-/**
- * The frozen judging Test.
- */
-export const zActionsTestsApiStoreResponse = zAdTestCreateRead;
-
-export const zActionsTestsApiShowPath = z.object({
-    workspace: z.int(),
-    ad_test: z.string().length(26).regex(/^[0-7][0-9a-hjkmnp-tv-z]{25}$/)
-});
-
-/**
- * The Test and its stored verdict facts.
- */
-export const zActionsTestsApiShowResponse = zAdTestShowRead;
-
 export const zAgentContextQuery = z.object({
     account_id: z.int().gte(1).optional(),
     workspace_id: z.int().gte(1).optional()
@@ -2804,12 +2286,64 @@ export const zAgentContextResponse = z.object({
     next_steps: z.array(z.string()).optional()
 });
 
+export const zGetAttributionRecordPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetAttributionRecordQuery = z.object({
+    from: z.iso.date(),
+    to: z.iso.date()
+});
+
+/**
+ * One JSON document, sent as an attachment and never stored: a manifest, then each section as its own read returns it.
+ */
+export const zGetAttributionRecordResponse = z.object({
+    manifest: z.object({
+        document: z.enum(['plainrouter-attribution-record']),
+        version: z.int(),
+        generated_at: z.iso.datetime(),
+        workspace_id: z.int(),
+        range: z.object({
+            from: z.iso.date(),
+            to: z.iso.date(),
+            timezone: z.string(),
+            from_utc: z.iso.datetime(),
+            until_utc: z.iso.datetime()
+        }),
+        basis: z.string(),
+        hash: z.string(),
+        sections: z.record(z.string(), z.object({
+            timezone: z.string(),
+            rows: z.record(z.string(), z.int()),
+            sha256: z.string(),
+            covers: z.object({
+                from: z.iso.date(),
+                to: z.iso.date()
+            }).nullish()
+        }))
+    }),
+    monthly_statements: z.record(z.string(), z.unknown()),
+    arrivals: z.record(z.string(), z.unknown()),
+    conversion_journeys: z.record(z.string(), z.unknown()),
+    cac_by_channel: z.record(z.string(), z.unknown()),
+    meta: z.record(z.string(), z.unknown()),
+    receipts: z.record(z.string(), z.unknown()),
+    audit_events: z.record(z.string(), z.unknown()),
+    audit_verification: z.record(z.string(), z.unknown())
+});
+
 export const zGetCookieDeclarationPath = z.object({
     publishableKey: z.string().regex(/^pk_live_[A-Za-z0-9]{32}$/)
 });
 
+export const zGetCookieDeclarationQuery = z.object({
+    result_version: z.string().optional(),
+    hostname: z.string().min(1).max(253).optional()
+});
+
 /**
- * Latest completed scan metadata, or empty groups if none has completed.
+ * Per-host scan inventory and documented Plainrouter entries, with freshness and consent-phase coverage. Host-scoped responses are at most 192 KiB and use no-store; requests without hostname retain the 60-second public cache.
  */
 export const zGetCookieDeclarationResponse = zCookieDeclaration;
 
@@ -2894,9 +2428,9 @@ export const zStoreCreativeFromUrlPath = z.object({
 });
 
 /**
- * Creative stored, or the existing creative returned for identical bytes in this workspace.
+ * Import started. The download runs after this response; read the import by its id until status is done or failed.
  */
-export const zStoreCreativeFromUrlResponse = zCreativeIntakeRead;
+export const zStoreCreativeFromUrlResponse = zCreativeUrlImportRead;
 
 export const zLaunchCreativesStatusBody = zUpdateCreativeStatusRequest;
 
@@ -2909,6 +2443,16 @@ export const zLaunchCreativesStatusResponse = z.object({
     creative: z.array(z.unknown())
 });
 
+export const zShowCreativeUrlImportPath = z.object({
+    workspace: z.int(),
+    import: z.string()
+});
+
+/**
+ * The import as it stands now. Read it again while status is pending.
+ */
+export const zShowCreativeUrlImportResponse = zCreativeUrlImportRead;
+
 export const zLaunchCreativesShowPath = z.object({
     workspace: z.int(),
     creative: z.string()
@@ -2916,6 +2460,30 @@ export const zLaunchCreativesShowPath = z.object({
 
 export const zLaunchCreativesShowResponse = z.object({
     creative: z.array(z.unknown())
+});
+
+export const zListWorkspacesQuery = z.object({
+    limit: z.int().gte(1).lte(100).optional().default(25),
+    cursor: z.int().gte(0).optional()
+});
+
+/**
+ * The workspaces in workspace ID order. Nothing about grants, other keys or members.
+ */
+export const zListWorkspacesResponse = z.object({
+    workspaces: z.array(z.object({
+        workspace_id: z.int(),
+        workspace_name: z.string(),
+        ad_account_name: z.string().nullable(),
+        tier: z.enum([
+            'read',
+            'write',
+            'admin'
+        ]).nullable()
+    })).max(100),
+    total: z.int().gte(0),
+    next_cursor: z.int().gte(1).nullable(),
+    truncated: z.boolean()
 });
 
 export const zLaunchPlansIndexPath = z.object({
@@ -3025,13 +2593,6 @@ export const zLaunchPlansExecutePath = z.object({
  * Created or replayed Launch intent, including a blocked intent under the kill switch.
  */
 export const zLaunchPlansExecuteResponse = zLaunchIntentRead;
-
-export const zLauncherFileImportBody = zDraftBatchFileImportRequest;
-
-/**
- * Draft batch result and syntactic row failures.
- */
-export const zLauncherFileImportResponse = z.record(z.string(), z.unknown());
 
 /**
  * Authenticated callers using the Server secret may supply client_ip_address and client_user_agent in user_data; browser traffic using the Publishable key takes those fields only from the configured edge.
@@ -3381,10 +2942,52 @@ export const zGetAccountInventoryResponse = z.object({
     sync: z.record(z.string(), z.unknown()),
     staleness: z.record(z.string(), z.unknown()),
     summary: z.object({
-        total: z.int().optional(),
-        by_level: z.record(z.string(), z.int()).optional()
+        total: z.int(),
+        by_level: z.record(z.string(), z.int()),
+        tag_coverage: z.object({
+            counts: z.object({
+                tagged: z.int().gte(0),
+                partly_tagged: z.int().gte(0),
+                untagged: z.int().gte(0),
+                cannot_tag: z.int().gte(0),
+                unchecked: z.int().gte(0)
+            }),
+            running_ads: z.int().gte(0),
+            currency: z.string().nullable(),
+            window: z.object({
+                from: z.string(),
+                to: z.string(),
+                timezone: z.string()
+            }),
+            spend_minor: z.object({
+                total: z.string().nullable(),
+                tagged: z.string().nullable(),
+                partly_tagged: z.string().nullable(),
+                untagged: z.string().nullable(),
+                cannot_tag: z.string().nullable(),
+                unchecked: z.string().nullable()
+            }),
+            coverage_basis_points: z.int().gte(0).lte(10000).nullable(),
+            missing_days: z.int().gte(0).lte(7),
+            missing_ad_days: z.int().gte(0),
+            missing_dates: z.array(z.string()),
+            unreadable_spend_ad_days: z.int().gte(0)
+        })
     }),
-    objects: z.array(z.record(z.string(), z.unknown())),
+    objects: z.array(z.object({
+        tag_state: z.enum([
+            'tagged',
+            'partly_tagged',
+            'untagged',
+            'cannot_tag'
+        ]).nullable(),
+        tag_reason: z.enum([
+            'dynamic_creative',
+            'catalog',
+            'no_website_link',
+            'unreadable'
+        ]).nullable()
+    })),
     next_cursor: z.int().nullable(),
     truncated: z.boolean(),
     continuation: z.string()
@@ -3402,6 +3005,7 @@ export const zGetInventoryMetricsQuery = z.object({
     adset_id: z.string().max(128).nullish(),
     ad_id: z.string().max(128).nullish(),
     include_changes: z.boolean().optional(),
+    include_revisions: z.boolean().optional(),
     limit: z.int().gte(1).lte(100).optional(),
     cursor: z.string().max(500).nullish()
 });
@@ -3410,6 +3014,63 @@ export const zGetInventoryMetricsQuery = z.object({
  * Account-local Meta metrics and counted arrivals, clamped to plan retention.
  */
 export const zGetInventoryMetricsResponse = z.object({
+    coverage: z.object({
+        kept_from: z.string(),
+        timezone: z.string(),
+        record_starts: z.object({
+            counted: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_spend: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_changes: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            revenue: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }).nullable()
+        }),
+        meta: z.object({
+            account_id: z.int(),
+            other_account_ids: z.array(z.int()),
+            note: z.string(),
+            revisable: z.object({
+                from: z.string(),
+                to: z.string()
+            }),
+            unread_days: z.object({
+                dates: z.array(z.string()),
+                count: z.int(),
+                capped: z.boolean()
+            }),
+            activity: z.object({
+                last_error_code: z.string().nullable(),
+                gap_window: z.object({
+                    from: z.string(),
+                    to: z.string()
+                }).nullable()
+            }).nullable(),
+            untagged_spend: z.object({
+                basis_points: z.int().nullable(),
+                reason: z.string().nullable(),
+                window: z.object({
+                    from: z.string(),
+                    to: z.string(),
+                    timezone: z.string()
+                }),
+                note: z.string()
+            })
+        }).nullable(),
+        meta_reason: z.string().nullable(),
+        not_recorded: z.array(z.string()),
+        note: z.string()
+    }),
+    basis_note: z.string(),
     account: z.object({
         id: z.int(),
         external_id: z.string(),
@@ -3468,6 +3129,38 @@ export const zGetInventoryMetricsResponse = z.object({
         new_value: z.string().nullable(),
         observed_at: z.string().nullable()
     })),
+    activities: z.array(z.object({
+        event_time: z.string(),
+        object: z.object({
+            type: z.string().nullable(),
+            external_id: z.string().nullable(),
+            name: z.string().nullable()
+        }),
+        event_type: z.string(),
+        translated_event_type: z.string().nullable(),
+        source: z.enum([
+            'plainrouter',
+            'meta',
+            'outside_app',
+            'ads_manager',
+            'unknown'
+        ]),
+        application_name: z.string().nullable(),
+        actor_name: z.string().nullable(),
+        action_receipt_id: z.string().nullable(),
+        receipt_missing: z.boolean(),
+        summary: z.object({
+            old_value: z.string().nullable(),
+            new_value: z.string().nullable()
+        })
+    })),
+    activity_history: z.object({
+        last_error_code: z.string().nullable(),
+        gap_window: z.object({
+            from: z.string(),
+            to: z.string()
+        }).nullable()
+    }).nullable(),
     effective_range: z.object({
         from: z.string(),
         to: z.string()
@@ -3494,6 +3187,32 @@ export const zGetInventoryMetricsResponse = z.object({
         parent_creative: z.string().nullish()
     })),
     unmatched_arrivals: z.int().nullable(),
+    revisions: z.object({
+        rows: z.array(z.object({
+            date: z.string(),
+            revised_at: z.string(),
+            previous_read_at: z.string(),
+            account_currency: z.string().nullable(),
+            old: z.object({
+                spend: z.string(),
+                impressions: z.int(),
+                clicks: z.int(),
+                inline_link_clicks: z.int(),
+                purchases: z.string(),
+                purchase_value: z.string()
+            }),
+            new: z.object({
+                spend: z.string(),
+                impressions: z.int(),
+                clicks: z.int(),
+                inline_link_clicks: z.int(),
+                purchases: z.string(),
+                purchase_value: z.string()
+            })
+        })),
+        count: z.int(),
+        capped: z.boolean()
+    }).optional(),
     pagination: z.record(z.string(), z.object({
         total: z.int(),
         truncated: z.boolean(),
@@ -3867,131 +3586,862 @@ export const zDeleteUserDataResponse = z.object({
     completed_at: z.string()
 });
 
+export const zGetConversionJourneysPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetConversionJourneysQuery = z.object({
+    account_id: z.int().gte(1).optional(),
+    from: z.iso.datetime().nullish(),
+    to: z.iso.datetime().nullish(),
+    model: z.enum([
+        'position_based',
+        'first',
+        'last',
+        'linear'
+    ]).optional().default('position_based'),
+    lookback: z.union([
+        z.literal(7),
+        z.literal(30),
+        z.literal(60),
+        z.literal(90)
+    ]).optional().default(90),
+    level: z.enum([
+        'platform',
+        'campaign_id',
+        'ad_set_id',
+        'ad_id',
+        'utm_source',
+        'utm_medium',
+        'utm_campaign'
+    ]).optional().default('platform'),
+    conversion_kinds: z.array(z.enum([
+        'subscribed',
+        'trial_started',
+        'purchase'
+    ])).min(1).max(3).optional().default(['subscribed', 'purchase']),
+    limit: z.int().gte(1).lte(200).optional().default(50),
+    cursor: z.string().max(2048).nullish()
+});
+
 /**
- * Sandbox capabilities and a ready-to-run example.
+ * The same public read as the MCP tool, including basis_note.
  */
-export const zGetSandboxResponse = z.object({
-    environment: z.string(),
-    authentication_required: z.boolean(),
-    account_required: z.boolean(),
-    production_data: z.boolean(),
-    persists_data: z.boolean(),
-    provider_delivery: z.boolean(),
-    description: z.string(),
-    self_serve_key: z.object({
-        method: z.string(),
-        url: z.string(),
-        authentication_required: z.boolean(),
-        description: z.string(),
-        issued_key: z.object({
-            api_key: z.string(),
-            token_type: z.string(),
-            expires_in: z.int(),
-            expires_at: z.string(),
-            scope: z.string(),
-            production_access: z.boolean(),
-            use: z.object({
-                method: z.string(),
-                url: z.string(),
-                authorization: z.string()
+export const zGetConversionJourneysResponse = z.object({
+    coverage: z.object({
+        kept_from: z.string(),
+        timezone: z.string(),
+        record_starts: z.object({
+            counted: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_spend: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_changes: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            revenue: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }).nullable()
+        }),
+        meta: z.object({
+            account_id: z.int(),
+            other_account_ids: z.array(z.int()),
+            note: z.string(),
+            revisable: z.object({
+                from: z.string(),
+                to: z.string()
+            }),
+            unread_days: z.object({
+                dates: z.array(z.string()),
+                count: z.int(),
+                capped: z.boolean()
+            }),
+            activity: z.object({
+                last_error_code: z.string().nullable(),
+                gap_window: z.object({
+                    from: z.string(),
+                    to: z.string()
+                }).nullable()
+            }).nullable(),
+            untagged_spend: z.object({
+                basis_points: z.int().nullable(),
+                reason: z.string().nullable(),
+                window: z.object({
+                    from: z.string(),
+                    to: z.string(),
+                    timezone: z.string()
+                }),
+                note: z.string()
             })
-        })
+        }).nullable(),
+        meta_reason: z.string().nullable(),
+        not_recorded: z.array(z.string()),
+        note: z.string()
     }),
-    try: z.object({
-        method: z.string(),
-        url: z.string(),
-        content_type: z.string(),
-        body: z.object({
-            event_id: z.string(),
-            event_name: z.string(),
-            action_source: z.string(),
-            value_data: z.object({
-                value: z.string(),
-                currency: z.string(),
-                order_id: z.string()
+    basis_note: z.string(),
+    range_used: z.object({
+        from: z.string(),
+        to: z.string()
+    }),
+    level: z.string(),
+    channels: z.array(z.object({
+        value: z.union([
+            z.string(),
+            z.int()
+        ]).nullable(),
+        appeared_in: z.int(),
+        earned: z.string(),
+        earned_value: z.union([
+            z.record(z.string(), z.string()),
+            z.array(z.string())
+        ]),
+        basis_note: z.string(),
+        claimed_purchases: z.string().nullable(),
+        claimed_value: z.union([
+            z.record(z.string(), z.string()),
+            z.array(z.string())
+        ]).nullable(),
+        claimed_unavailable_reason: z.string().nullable(),
+        meta_claim_account_ids: z.array(z.int()),
+        meta_attribution_settings: z.array(z.string()).nullable(),
+        meta_attribution_unavailable_reason: z.string().nullable()
+    })),
+    meta_claims: z.object({
+        basis_note: z.string(),
+        label: z.string(),
+        basis: z.string(),
+        accounts: z.array(z.object({
+            platform_ad_account_id: z.int(),
+            timezone: z.string().nullable(),
+            reporting_date_range: z.object({
+                from: z.string(),
+                to: z.string(),
+                inclusive: z.boolean()
+            }).nullable(),
+            claimed_purchases: z.string().nullable(),
+            claimed_value: z.union([
+                z.record(z.string(), z.string()),
+                z.array(z.string())
+            ]).nullable(),
+            claimed_value_reason: z.string(),
+            attribution_settings: z.array(z.string()),
+            stored_days: z.int(),
+            unavailable_reason: z.string().nullable()
+        }))
+    }),
+    journeys: z.array(z.object({
+        converted_at: z.string(),
+        kind: z.string(),
+        value: z.string().nullable(),
+        currency: z.string().nullable(),
+        touches: z.array(z.object({
+            platform: z.string().nullable(),
+            campaign_id: z.string().nullable(),
+            ad_set_id: z.string().nullable(),
+            ad_id: z.string().nullable(),
+            utm_source: z.string().nullable(),
+            utm_medium: z.string().nullable(),
+            utm_campaign: z.string().nullable(),
+            occurred_at: z.string().nullable(),
+            share: z.string().nullable(),
+            value: z.string().nullable()
+        }))
+    })).max(200),
+    unattributed: z.int(),
+    pagination: z.object({
+        per_page: z.int(),
+        total: z.int(),
+        next_cursor: z.string().nullable()
+    })
+});
+
+export const zGetCacByChannelPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetCacByChannelQuery = z.object({
+    account_id: z.int().gte(1).optional(),
+    from: z.iso.datetime().nullish(),
+    to: z.iso.datetime().nullish(),
+    model: z.enum([
+        'position_based',
+        'first',
+        'last',
+        'linear'
+    ]).optional().default('position_based'),
+    lookback: z.union([
+        z.literal(7),
+        z.literal(30),
+        z.literal(60),
+        z.literal(90)
+    ]).optional().default(90),
+    level: z.enum([
+        'platform',
+        'campaign_id',
+        'ad_set_id',
+        'ad_id',
+        'utm_source',
+        'utm_medium',
+        'utm_campaign'
+    ]).optional().default('platform'),
+    conversion_kind: z.enum([
+        'subscribed',
+        'purchase',
+        'trial_started'
+    ]).optional().default('subscribed')
+});
+
+/**
+ * The same public read as the MCP tool, including basis_note.
+ */
+export const zGetCacByChannelResponse = z.object({
+    coverage: z.object({
+        kept_from: z.string(),
+        timezone: z.string(),
+        record_starts: z.object({
+            counted: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_spend: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_changes: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            revenue: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }).nullable()
+        }),
+        meta: z.object({
+            account_id: z.int(),
+            other_account_ids: z.array(z.int()),
+            note: z.string(),
+            revisable: z.object({
+                from: z.string(),
+                to: z.string()
+            }),
+            unread_days: z.object({
+                dates: z.array(z.string()),
+                count: z.int(),
+                capped: z.boolean()
+            }),
+            activity: z.object({
+                last_error_code: z.string().nullable(),
+                gap_window: z.object({
+                    from: z.string(),
+                    to: z.string()
+                }).nullable()
+            }).nullable(),
+            untagged_spend: z.object({
+                basis_points: z.int().nullable(),
+                reason: z.string().nullable(),
+                window: z.object({
+                    from: z.string(),
+                    to: z.string(),
+                    timezone: z.string()
+                }),
+                note: z.string()
             })
-        })
+        }).nullable(),
+        meta_reason: z.string().nullable(),
+        not_recorded: z.array(z.string()),
+        note: z.string()
+    }),
+    basis_note: z.string(),
+    range_used: z.object({
+        from: z.string(),
+        to: z.string()
+    }),
+    model: z.string(),
+    lookback: z.int(),
+    level: z.string(),
+    conversion_kind: z.string(),
+    conversion_date_basis: z.string(),
+    spend_date_basis: z.string(),
+    date_alignment: z.string(),
+    channels: z.array(z.object({
+        value: z.union([
+            z.string(),
+            z.int()
+        ]).nullable(),
+        appeared_in: z.int(),
+        earned: z.string(),
+        earned_value: z.union([
+            z.record(z.string(), z.string()),
+            z.array(z.string())
+        ]),
+        basis_note: z.string(),
+        claimed_purchases: z.string().nullable(),
+        claimed_value: z.union([
+            z.record(z.string(), z.string()),
+            z.array(z.string())
+        ]).nullable(),
+        claimed_unavailable_reason: z.string().nullable(),
+        meta_claim_account_ids: z.array(z.int()),
+        meta_attribution_settings: z.array(z.string()).nullable(),
+        meta_attribution_unavailable_reason: z.string().nullable(),
+        spend: z.array(z.object({
+            currency: z.string(),
+            amount: z.string(),
+            source_table: z.string(),
+            latest_spend_date: z.string().nullable(),
+            platform_ad_account_ids: z.array(z.int()),
+            cac: z.string().nullable(),
+            cac_unavailable_reason: z.string().nullable(),
+            claimed_cost_per_result: z.string().nullish(),
+            claimed_cost_unavailable_reason: z.string().nullish(),
+            claimed_cost_label: z.string().optional(),
+            basis_note: z.string().optional()
+        })).nullable(),
+        spend_unavailable_reason: z.string().nullable(),
+        spend_coverage: z.object({
+            complete: z.boolean(),
+            accounts_excluded: z.object({
+                scope: z.int(),
+                inactive: z.int(),
+                disconnected: z.int()
+            }),
+            excluded_account_count: z.int()
+        }),
+        spend_cac_unavailable_reason: z.string().optional(),
+        cac: z.record(z.string(), z.string().nullable()).nullable(),
+        cac_unavailable_reason: z.string().nullable(),
+        claimed_cost_per_result: z.union([
+            z.record(z.string(), z.string().nullable()),
+            z.string()
+        ]).nullish(),
+        claimed_cost_unavailable_reason: z.string().nullish(),
+        claimed_cost_label: z.string().optional()
+    })),
+    totals: z.object({
+        earned: z.string(),
+        spend_by_currency: z.record(z.string(), z.string())
+    }),
+    spend: z.object({
+        basis: z.string(),
+        alignment: z.string(),
+        sources: z.array(z.string()),
+        accounts: z.array(z.object({
+            platform_ad_account_id: z.int(),
+            platform: z.string(),
+            timezone: z.string().nullable(),
+            reporting_date_range: z.object({
+                from: z.string(),
+                to: z.string(),
+                inclusive: z.boolean(),
+                days: z.int()
+            }).nullable(),
+            latest_spend_date: z.string().nullable(),
+            earliest_spend_date: z.string().nullable(),
+            spend_days: z.int(),
+            source_table: z.string().nullable(),
+            unavailable_reason: z.string().nullable()
+        })),
+        totals: z.array(z.object({
+            currency: z.string(),
+            amount: z.string(),
+            latest_spend_date: z.string().nullable(),
+            source_tables: z.array(z.string())
+        }))
+    }),
+    meta_claims: z.object({
+        basis_note: z.string(),
+        label: z.string(),
+        basis: z.string(),
+        accounts: z.array(z.object({
+            platform_ad_account_id: z.int(),
+            timezone: z.string().nullable(),
+            reporting_date_range: z.object({
+                from: z.string(),
+                to: z.string(),
+                inclusive: z.boolean()
+            }).nullable(),
+            claimed_purchases: z.string().nullable(),
+            claimed_value: z.union([
+                z.record(z.string(), z.string()),
+                z.array(z.string())
+            ]).nullable(),
+            claimed_value_reason: z.string(),
+            attribution_settings: z.array(z.string()),
+            stored_days: z.int(),
+            unavailable_reason: z.string().nullable()
+        }))
     })
 });
 
-/**
- * Short-lived Sandbox key issued.
- */
-export const zGetSandboxKeyResponse = z.object({
-    api_key: z.string(),
-    token_type: z.string(),
-    expires_in: z.int(),
-    expires_at: z.string(),
-    scope: z.string(),
-    production_access: z.boolean(),
-    use: z.object({
-        method: z.string(),
-        url: z.string(),
-        authorization: z.string()
-    })
+export const zGetArrivalsComparisonPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetArrivalsComparisonQuery = z.object({
+    account_id: z.int().gte(1).optional(),
+    days: z.int().optional().default(7),
+    months: z.literal(12).optional()
 });
 
 /**
- * Short-lived Sandbox key issued.
+ * The same public read as the MCP tool, including basis_note.
  */
-export const zCreateSandboxKeyResponse = z.object({
-    api_key: z.string(),
-    token_type: z.string(),
-    expires_in: z.int(),
-    expires_at: z.string(),
-    scope: z.string(),
-    production_access: z.boolean(),
-    use: z.object({
-        method: z.string(),
-        url: z.string(),
-        authorization: z.string()
-    })
-});
-
-export const zValidateSandboxEventBody = z.object({
-    event_id: z.string().optional(),
-    event_name: z.string(),
-    action_source: z.string().optional(),
-    value_data: z.object({
-        value: z.string().optional(),
-        currency: z.string().optional(),
-        order_id: z.string().optional()
-    }).optional()
-});
-
-/**
- * Synthetic event validated and discarded.
- */
-export const zValidateSandboxEventResponse = z.object({
-    sandbox: z.boolean(),
-    accepted: z.boolean(),
-    event_id: z.string(),
+export const zGetArrivalsComparisonResponse = z.object({
+    coverage: z.object({
+        kept_from: z.string(),
+        timezone: z.string(),
+        record_starts: z.object({
+            counted: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_spend: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            meta_changes: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }),
+            revenue: z.object({
+                date: z.string().nullable(),
+                reason: z.string().nullable()
+            }).nullable()
+        }),
+        meta: z.object({
+            account_id: z.int(),
+            other_account_ids: z.array(z.int()),
+            note: z.string(),
+            revisable: z.object({
+                from: z.string(),
+                to: z.string()
+            }),
+            unread_days: z.object({
+                dates: z.array(z.string()),
+                count: z.int(),
+                capped: z.boolean()
+            }),
+            activity: z.object({
+                last_error_code: z.string().nullable(),
+                gap_window: z.object({
+                    from: z.string(),
+                    to: z.string()
+                }).nullable()
+            }).nullable(),
+            untagged_spend: z.object({
+                basis_points: z.int().nullable(),
+                reason: z.string().nullable(),
+                window: z.object({
+                    from: z.string(),
+                    to: z.string(),
+                    timezone: z.string()
+                }),
+                note: z.string()
+            })
+        }).nullable(),
+        meta_reason: z.string().nullable(),
+        not_recorded: z.array(z.string()),
+        note: z.string()
+    }),
+    workspace_id: z.int(),
     status: z.string(),
-    persisted: z.boolean(),
-    provider_delivery: z.boolean(),
-    message: z.string()
+    connection_status: z.string(),
+    status_message: z.string().nullable(),
+    basis_note: z.string(),
+    period: z.object({
+        days: z.int(),
+        since: z.string(),
+        until: z.string(),
+        timezone: z.string(),
+        day_start_utc_inclusive: z.string(),
+        day_end_utc_exclusive: z.string(),
+        ledger_start_utc_inclusive: z.string(),
+        ledger_end_utc_exclusive: z.string(),
+        today_start_utc_inclusive: z.string()
+    }),
+    conversions: z.object({
+        count: z.int().nullable(),
+        effective_choices: z.array(z.string()),
+        selection_version: z.string(),
+        period: z.record(z.string(), z.union([
+            z.int(),
+            z.string()
+        ])),
+        availability: z.string()
+    }),
+    arrivals: z.object({
+        value: z.int().nullable(),
+        suppressed: z.boolean(),
+        display: z.string(),
+        availability: z.string().optional()
+    }),
+    today_so_far: z.object({
+        value: z.int().nullable(),
+        suppressed: z.boolean(),
+        display: z.string(),
+        availability: z.string().optional()
+    }),
+    claimed_clicks: z.int().nullable(),
+    claimed_clicks_label: z.string(),
+    claimed_clicks_outbound_since: z.string(),
+    claimed_clicks_caveat: z.string(),
+    platform_impressions: z.int().nullable(),
+    platform_daily: z.array(z.object({
+        date: z.string(),
+        status: z.string(),
+        status_label: z.string(),
+        platform_claimed_clicks: z.int().nullable(),
+        platform_impressions: z.int().nullable(),
+        platform_spend: z.string().nullable(),
+        currency: z.string().nullable()
+    })),
+    claimed_clicks_source: z.string().nullable(),
+    claimed_clicks_last_read_at: z.string().nullable(),
+    platform_spend: z.object({
+        amount: z.string(),
+        currency: z.string(),
+        zero: z.boolean(),
+        status_message: z.string().nullable()
+    }).nullable(),
+    difference: z.int().nullable(),
+    verified_revenue: z.object({
+        connected: z.boolean(),
+        totals: z.array(z.object({
+            amount: z.string(),
+            currency: z.string()
+        }))
+    }),
+    channel_subset: z.object({
+        label: z.string(),
+        rows: z.array(z.object({
+            channel: z.string(),
+            arrivals: z.int()
+        }))
+    }),
+    purchases: z.object({
+        label: z.string(),
+        basis_note: z.string(),
+        claim_notice: z.string(),
+        attribution_label: z.string().nullable(),
+        attribution_settings: z.array(z.string()),
+        window_start_date: z.string().nullable(),
+        window_end_date: z.string().nullable(),
+        meta_reported_purchases: z.int().nullable(),
+        plainrouter_accepted_purchases: z.int().nullable(),
+        daily: z.array(z.object({
+            date: z.string(),
+            meta_reported_purchases: z.int().nullable(),
+            plainrouter_accepted_purchases: z.int().nullable(),
+            attribution_setting: z.string().nullable(),
+            read_at: z.string().nullable()
+        }))
+    }).nullable()
 });
 
-export const zValidateSandboxEventWithKeyBody = z.object({
-    event_id: z.string().optional(),
-    event_name: z.string(),
-    action_source: z.string().optional(),
-    value_data: z.object({
-        value: z.string().optional(),
-        currency: z.string().optional(),
-        order_id: z.string().optional()
-    }).optional()
+export const zGetMonthlyStatementsPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetMonthlyStatementsQuery = z.object({
+    from: z.string().regex(/^\d{4}-\d{2}$/).nullish(),
+    to: z.string().regex(/^\d{4}-\d{2}$/).nullish(),
+    limit: z.int().gte(1).lte(24).optional().default(12)
 });
 
 /**
- * Synthetic event validated with a Sandbox key and discarded.
+ * The same public read as the MCP tool, including basis_note.
  */
-export const zValidateSandboxEventWithKeyResponse = z.object({
-    sandbox: z.boolean(),
-    accepted: z.boolean(),
-    event_id: z.string(),
-    status: z.string(),
-    persisted: z.boolean(),
-    provider_delivery: z.boolean(),
-    message: z.string()
+export const zGetMonthlyStatementsResponse = z.object({
+    basis_note: z.string(),
+    note: z.string(),
+    statements: z.array(z.object({
+        month: z.string(),
+        version: z.int(),
+        timezone: z.string(),
+        frozen_at: z.string(),
+        definition_version: z.string(),
+        conversion_events: z.array(z.string()),
+        counted: z.object({
+            arrivals: z.int(),
+            conversions: z.int(),
+            journeys: z.object({
+                model: z.string(),
+                lookback_days: z.int(),
+                kinds: z.array(z.object({
+                    kind: z.string(),
+                    conversions: z.int(),
+                    unattributed: z.int(),
+                    channels: z.array(z.object({
+                        channel: z.string(),
+                        appeared_in: z.int(),
+                        earned: z.string(),
+                        earned_value: z.array(z.object({
+                            currency: z.string().nullable(),
+                            amount: z.string()
+                        }))
+                    }))
+                }))
+            })
+        }),
+        meta: z.object({
+            spend: z.array(z.object({
+                currency: z.string().nullable(),
+                amount: z.string()
+            })),
+            impressions: z.int(),
+            clicks: z.int(),
+            inline_link_clicks: z.int(),
+            purchases: z.string(),
+            purchase_value: z.array(z.object({
+                currency: z.string().nullable(),
+                amount: z.string()
+            })),
+            days_with_figures: z.int(),
+            revisions: z.object({
+                count: z.int()
+            }),
+            changes_by_source: z.array(z.object({
+                source: z.string(),
+                changes: z.int()
+            }))
+        }).nullable(),
+        meta_note: z.string().nullable(),
+        meta_blanked_at: z.string().nullable(),
+        meta_blanked_reason: z.string().nullable(),
+        coverage: z.object({
+            kept_from: z.string(),
+            timezone: z.string(),
+            record_starts: z.object({
+                counted: z.object({
+                    date: z.string().nullable(),
+                    reason: z.string().nullable()
+                }),
+                meta_spend: z.object({
+                    date: z.string().nullable(),
+                    reason: z.string().nullable()
+                }),
+                meta_changes: z.object({
+                    date: z.string().nullable(),
+                    reason: z.string().nullable()
+                }),
+                revenue: z.object({
+                    date: z.string().nullable(),
+                    reason: z.string().nullable()
+                }).nullable()
+            }),
+            meta: z.object({
+                account_id: z.int(),
+                other_account_ids: z.array(z.int()),
+                note: z.string(),
+                revisable: z.object({
+                    from: z.string(),
+                    to: z.string()
+                }),
+                unread_days: z.object({
+                    dates: z.array(z.string()),
+                    count: z.int(),
+                    capped: z.boolean()
+                }),
+                activity: z.object({
+                    last_error_code: z.string().nullable(),
+                    gap_window: z.object({
+                        from: z.string(),
+                        to: z.string()
+                    }).nullable()
+                }).nullable(),
+                untagged_spend: z.object({
+                    basis_points: z.int().nullable(),
+                    reason: z.string().nullable(),
+                    window: z.object({
+                        from: z.string(),
+                        to: z.string(),
+                        timezone: z.string()
+                    }),
+                    note: z.string()
+                })
+            }).nullable(),
+            meta_reason: z.string().nullable(),
+            not_recorded: z.array(z.string()),
+            note: z.string(),
+            counted_record: z.object({
+                started_at: z.string().nullable(),
+                covers: z.string(),
+                note: z.string()
+            })
+        }),
+        counted_hash: z.string(),
+        meta_hash: z.string().nullable()
+    })).max(24),
+    has_more: z.boolean()
+});
+
+export const zGetReportRowsChannelsPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetReportRowsChannelsQuery = z.object({
+    account_id: z.int().gte(1).optional(),
+    from: z.iso.datetime().nullish(),
+    to: z.iso.datetime().nullish(),
+    model: z.enum([
+        'position_based',
+        'first',
+        'last',
+        'linear'
+    ]).optional().default('position_based'),
+    lookback: z.union([
+        z.literal(7),
+        z.literal(30),
+        z.literal(60),
+        z.literal(90)
+    ]).optional().default(90),
+    level: z.enum([
+        'platform',
+        'campaign_id',
+        'ad_set_id',
+        'ad_id',
+        'utm_source',
+        'utm_medium',
+        'utm_campaign'
+    ]).optional().default('platform'),
+    conversion_kind: z.enum([
+        'subscribed',
+        'purchase',
+        'trial_started'
+    ]).optional().default('subscribed')
+});
+
+/**
+ * CAC by channel as flat rows, one per channel and currency, each with basis_note and data_caveat.
+ */
+export const zGetReportRowsChannelsResponse = z.object({
+    table: z.literal('channels'),
+    generated_at: z.string(),
+    rows: z.array(z.object({
+        level: z.string(),
+        channel: z.string().nullable(),
+        currency: z.string().nullable(),
+        from: z.string(),
+        to: z.string(),
+        model: z.string(),
+        lookback_days: z.int(),
+        conversion_kind: z.string(),
+        counted_appeared_in: z.int(),
+        counted_earned: z.string(),
+        counted_earned_value: z.string().nullable(),
+        platform_spend: z.string().nullable(),
+        platform_spend_null_reason: z.string().nullable(),
+        platform_spend_source: z.string().nullable(),
+        platform_spend_latest_date: z.string().nullable(),
+        platform_spend_complete: z.boolean().nullable(),
+        meta_claimed_purchases: z.string().nullable(),
+        meta_claimed_purchases_null_reason: z.string().nullable(),
+        meta_claimed_value: z.string().nullable(),
+        meta_claimed_cost_per_result: z.string().nullable(),
+        meta_claimed_cost_per_result_null_reason: z.string().nullable(),
+        meta_attribution_settings: z.string().nullable(),
+        meta_attribution_settings_null_reason: z.string().nullable(),
+        basis_note: z.string(),
+        data_caveat: z.string()
+    }))
+});
+
+export const zGetReportRowsMonthlyStatementsPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetReportRowsMonthlyStatementsQuery = z.object({
+    from: z.string().regex(/^\d{4}-\d{2}$/).nullish(),
+    to: z.string().regex(/^\d{4}-\d{2}$/).nullish(),
+    limit: z.int().gte(1).lte(24).optional().default(12)
+});
+
+/**
+ * Frozen monthly statements as flat rows, one per statement line, each with basis_note and data_caveat.
+ */
+export const zGetReportRowsMonthlyStatementsResponse = z.object({
+    table: z.literal('monthly-statements'),
+    generated_at: z.string(),
+    has_more: z.boolean(),
+    rows: z.array(z.object({
+        month: z.string(),
+        version: z.int(),
+        timezone: z.string(),
+        frozen_at: z.string(),
+        line: z.string(),
+        conversion_kind: z.string().nullable(),
+        channel: z.string().nullable(),
+        currency: z.string().nullable(),
+        counted_arrivals: z.int().nullable(),
+        counted_conversions: z.int().nullable(),
+        counted_kind_conversions: z.int().nullable(),
+        counted_unattributed: z.int().nullable(),
+        counted_appeared_in: z.int().nullable(),
+        counted_earned: z.string().nullable(),
+        counted_earned_value: z.string().nullable(),
+        meta_impressions: z.int().nullable(),
+        meta_clicks: z.int().nullable(),
+        meta_link_clicks: z.int().nullable(),
+        meta_claimed_purchases: z.string().nullable(),
+        meta_days_with_figures: z.int().nullable(),
+        meta_revisions: z.int().nullable(),
+        meta_spend: z.string().nullable(),
+        meta_claimed_purchase_value: z.string().nullable(),
+        meta_null_reason: z.string().nullable(),
+        basis_note: z.string(),
+        data_caveat: z.string()
+    }))
+});
+
+export const zGetReportRowsArrivalsWindowPath = z.object({
+    workspace: z.int()
+});
+
+export const zGetReportRowsArrivalsWindowQuery = z.object({
+    account_id: z.int().gte(1).optional(),
+    days: z.union([
+        z.literal(7),
+        z.literal(30),
+        z.literal(90)
+    ]).optional().default(7),
+    months: z.literal(12).optional()
+});
+
+/**
+ * Counted arrivals beside Meta outbound clicks for one fixed window, as one flat row with basis_note and data_caveat.
+ */
+export const zGetReportRowsArrivalsWindowResponse = z.object({
+    table: z.literal('arrivals-window'),
+    generated_at: z.string(),
+    rows: z.array(z.object({
+        window: z.string(),
+        since: z.string(),
+        until: z.string(),
+        timezone: z.string(),
+        ad_account_id: z.int().nullable(),
+        status: z.string(),
+        connection_status: z.string(),
+        currency: z.string().nullable(),
+        counted_arrivals: z.int().nullable(),
+        counted_arrivals_null_reason: z.string().nullable(),
+        counted_conversions: z.int().nullable(),
+        counted_conversions_null_reason: z.string().nullable(),
+        meta_claimed_clicks: z.int().nullable(),
+        meta_claimed_clicks_null_reason: z.string().nullable(),
+        meta_claimed_clicks_source: z.string().nullable(),
+        meta_claimed_clicks_last_read_at: z.string().nullable(),
+        meta_impressions: z.int().nullable(),
+        meta_spend: z.string().nullable(),
+        meta_spend_null_reason: z.string().nullable(),
+        counted_minus_meta_claimed_clicks: z.int().nullable(),
+        counted_minus_meta_claimed_clicks_null_reason: z.string().nullable(),
+        basis_note: z.string(),
+        data_caveat: z.string()
+    }))
 });

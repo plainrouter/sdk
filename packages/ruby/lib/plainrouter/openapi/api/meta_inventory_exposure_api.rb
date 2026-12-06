@@ -135,7 +135,7 @@ module PlainRouter::OpenAPI
     end
 
     # Compare Meta metrics with counted arrivals
-    # Compare daily Meta metrics with PlainRouter arrivals in the account timezone, within plan retention. Unknown object IDs are never exposed.
+    # Compare daily Meta metrics with counted arrivals within retention. include_changes shows who changed what, and whether it came through Plainrouter.
     # @param workspace [Integer] The workspace ID
     # @param account_id [String]
     # @param [Hash] opts the optional parameters
@@ -145,6 +145,7 @@ module PlainRouter::OpenAPI
     # @option opts [String] :adset_id
     # @option opts [String] :ad_id
     # @option opts [Boolean] :include_changes
+    # @option opts [Boolean] :include_revisions Include revisions: what Meta changed on days already read in full, as old and new account totals per day. Default false.
     # @option opts [Integer] :limit
     # @option opts [String] :cursor
     # @return [GetInventoryMetrics200Response]
@@ -154,7 +155,7 @@ module PlainRouter::OpenAPI
     end
 
     # Compare Meta metrics with counted arrivals
-    # Compare daily Meta metrics with PlainRouter arrivals in the account timezone, within plan retention. Unknown object IDs are never exposed.
+    # Compare daily Meta metrics with counted arrivals within retention. include_changes shows who changed what, and whether it came through Plainrouter.
     # @param workspace [Integer] The workspace ID
     # @param account_id [String]
     # @param [Hash] opts the optional parameters
@@ -164,6 +165,7 @@ module PlainRouter::OpenAPI
     # @option opts [String] :adset_id
     # @option opts [String] :ad_id
     # @option opts [Boolean] :include_changes
+    # @option opts [Boolean] :include_revisions Include revisions: what Meta changed on days already read in full, as old and new account totals per day. Default false.
     # @option opts [Integer] :limit
     # @option opts [String] :cursor
     # @return [Array<(GetInventoryMetrics200Response, Integer, Hash)>] GetInventoryMetrics200Response data, response status code and response headers
@@ -214,6 +216,7 @@ module PlainRouter::OpenAPI
       query_params[:'adset_id'] = opts[:'adset_id'] if !opts[:'adset_id'].nil?
       query_params[:'ad_id'] = opts[:'ad_id'] if !opts[:'ad_id'].nil?
       query_params[:'include_changes'] = opts[:'include_changes'] if !opts[:'include_changes'].nil?
+      query_params[:'include_revisions'] = opts[:'include_revisions'] if !opts[:'include_revisions'].nil?
       query_params[:'limit'] = opts[:'limit'] if !opts[:'limit'].nil?
       query_params[:'cursor'] = opts[:'cursor'] if !opts[:'cursor'].nil?
 

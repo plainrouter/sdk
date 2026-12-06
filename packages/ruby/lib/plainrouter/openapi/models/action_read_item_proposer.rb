@@ -17,7 +17,7 @@ module PlainRouter::OpenAPI
   class ActionReadItemProposer < ApiModelBase
     attr_accessor :type
 
-    # PlainRouter for a system proposer; omitted for people and agents.
+    # Plainrouter for a system proposer; omitted for people and agents.
     attr_accessor :name
 
     class EnumAttributeValidator
@@ -118,7 +118,7 @@ module PlainRouter::OpenAPI
     def valid?
       warn '[DEPRECATED] the `valid?` method is obsolete'
       return false if @type.nil?
-      type_validator = EnumAttributeValidator.new('String', ["user", "agent", "system"])
+      type_validator = EnumAttributeValidator.new('String', ["user", "agent", "system", "automation"])
       return false unless type_validator.valid?(@type)
       true
     end
@@ -126,7 +126,7 @@ module PlainRouter::OpenAPI
     # Custom attribute writer method checking allowed values (enum).
     # @param [Object] type Object to be assigned
     def type=(type)
-      validator = EnumAttributeValidator.new('String', ["user", "agent", "system"])
+      validator = EnumAttributeValidator.new('String', ["user", "agent", "system", "automation"])
       unless validator.valid?(type)
         fail ArgumentError, "invalid value for \"type\", must be one of #{validator.allowable_values}."
       end

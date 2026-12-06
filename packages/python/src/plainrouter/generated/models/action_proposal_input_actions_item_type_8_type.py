@@ -2,7 +2,7 @@ from enum import Enum
 
 
 class ActionProposalInputActionsItemType8Type(str, Enum):
-    CREATE_AD_SET = "create_ad_set"
+    DUPLICATE_AD_WITH_CREATIVE = "duplicate_ad_with_creative"
 
     def __str__(self) -> str:
         return str(self.value)

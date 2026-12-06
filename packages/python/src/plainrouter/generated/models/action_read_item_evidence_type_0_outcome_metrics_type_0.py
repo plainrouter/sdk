@@ -32,9 +32,9 @@ class ActionReadItemEvidenceType0OutcomeMetricsType0:
         days (list[datetime.date] | Unset): Three whole days in the ad account timezone; excludes the change day.
         currency (None | str | Unset):
         timezone (str | Unset):
-        spend_minor (None | str | Unset): Decimal spend in ISO currency minor units; null when daily mirror data is
-            missing.
-        counted_arrivals (int | None | Unset): Arrivals counted by PlainRouter through Signals, never provider
+        spend_minor (None | str | Unset): Decimal spend in ISO currency subunits; null when spend is unavailable,
+            including missing daily mirror data or a currency without an ISO subunit.
+        counted_arrivals (int | None | Unset): Arrivals counted by Plainrouter through Signals, never provider
             conversions.
         cost_per_counted_arrival_minor (None | str | Unset): Spend divided by counted arrivals, in ISO currency minor
             units, displayed to six decimal places.

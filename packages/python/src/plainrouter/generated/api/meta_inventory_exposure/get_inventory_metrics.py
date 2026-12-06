@@ -24,6 +24,7 @@ def _get_kwargs(
     adset_id: None | str | Unset = UNSET,
     ad_id: None | str | Unset = UNSET,
     include_changes: bool | Unset = UNSET,
+    include_revisions: bool | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
 ) -> dict[str, Any]:
@@ -70,6 +71,8 @@ def _get_kwargs(
     params["ad_id"] = json_ad_id
 
     params["include_changes"] = include_changes
+
+    params["include_revisions"] = include_revisions
 
     params["limit"] = limit
 
@@ -166,13 +169,14 @@ def sync_detailed(
     adset_id: None | str | Unset = UNSET,
     ad_id: None | str | Unset = UNSET,
     include_changes: bool | Unset = UNSET,
+    include_revisions: bool | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
 ) -> Response[ApiRouteNotFound | ErrorMessage | ErrorMessage | GetInventoryMetricsResponse200 | ValidationError]:
     """Compare Meta metrics with counted arrivals
 
-     Compare daily Meta metrics with PlainRouter arrivals in the account timezone, within plan retention.
-    Unknown object IDs are never exposed.
+     Compare daily Meta metrics with counted arrivals within retention. include_changes shows who changed
+    what, and whether it came through Plainrouter.
 
     Args:
         workspace (int):
@@ -183,6 +187,7 @@ def sync_detailed(
         adset_id (None | str | Unset):
         ad_id (None | str | Unset):
         include_changes (bool | Unset):
+        include_revisions (bool | Unset):
         limit (int | Unset):
         cursor (None | str | Unset):
 
@@ -203,6 +208,7 @@ def sync_detailed(
         adset_id=adset_id,
         ad_id=ad_id,
         include_changes=include_changes,
+        include_revisions=include_revisions,
         limit=limit,
         cursor=cursor,
     )
@@ -225,13 +231,14 @@ def sync(
     adset_id: None | str | Unset = UNSET,
     ad_id: None | str | Unset = UNSET,
     include_changes: bool | Unset = UNSET,
+    include_revisions: bool | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
 ) -> ApiRouteNotFound | ErrorMessage | ErrorMessage | GetInventoryMetricsResponse200 | ValidationError | None:
     """Compare Meta metrics with counted arrivals
 
-     Compare daily Meta metrics with PlainRouter arrivals in the account timezone, within plan retention.
-    Unknown object IDs are never exposed.
+     Compare daily Meta metrics with counted arrivals within retention. include_changes shows who changed
+    what, and whether it came through Plainrouter.
 
     Args:
         workspace (int):
@@ -242,6 +249,7 @@ def sync(
         adset_id (None | str | Unset):
         ad_id (None | str | Unset):
         include_changes (bool | Unset):
+        include_revisions (bool | Unset):
         limit (int | Unset):
         cursor (None | str | Unset):
 
@@ -263,6 +271,7 @@ def sync(
         adset_id=adset_id,
         ad_id=ad_id,
         include_changes=include_changes,
+        include_revisions=include_revisions,
         limit=limit,
         cursor=cursor,
     ).parsed
@@ -279,13 +288,14 @@ async def asyncio_detailed(
     adset_id: None | str | Unset = UNSET,
     ad_id: None | str | Unset = UNSET,
     include_changes: bool | Unset = UNSET,
+    include_revisions: bool | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
 ) -> Response[ApiRouteNotFound | ErrorMessage | ErrorMessage | GetInventoryMetricsResponse200 | ValidationError]:
     """Compare Meta metrics with counted arrivals
 
-     Compare daily Meta metrics with PlainRouter arrivals in the account timezone, within plan retention.
-    Unknown object IDs are never exposed.
+     Compare daily Meta metrics with counted arrivals within retention. include_changes shows who changed
+    what, and whether it came through Plainrouter.
 
     Args:
         workspace (int):
@@ -296,6 +306,7 @@ async def asyncio_detailed(
         adset_id (None | str | Unset):
         ad_id (None | str | Unset):
         include_changes (bool | Unset):
+        include_revisions (bool | Unset):
         limit (int | Unset):
         cursor (None | str | Unset):
 
@@ -316,6 +327,7 @@ async def asyncio_detailed(
         adset_id=adset_id,
         ad_id=ad_id,
         include_changes=include_changes,
+        include_revisions=include_revisions,
         limit=limit,
         cursor=cursor,
     )
@@ -336,13 +348,14 @@ async def asyncio(
     adset_id: None | str | Unset = UNSET,
     ad_id: None | str | Unset = UNSET,
     include_changes: bool | Unset = UNSET,
+    include_revisions: bool | Unset = UNSET,
     limit: int | Unset = UNSET,
     cursor: None | str | Unset = UNSET,
 ) -> ApiRouteNotFound | ErrorMessage | ErrorMessage | GetInventoryMetricsResponse200 | ValidationError | None:
     """Compare Meta metrics with counted arrivals
 
-     Compare daily Meta metrics with PlainRouter arrivals in the account timezone, within plan retention.
-    Unknown object IDs are never exposed.
+     Compare daily Meta metrics with counted arrivals within retention. include_changes shows who changed
+    what, and whether it came through Plainrouter.
 
     Args:
         workspace (int):
@@ -353,6 +366,7 @@ async def asyncio(
         adset_id (None | str | Unset):
         ad_id (None | str | Unset):
         include_changes (bool | Unset):
+        include_revisions (bool | Unset):
         limit (int | Unset):
         cursor (None | str | Unset):
 
@@ -375,6 +389,7 @@ async def asyncio(
             adset_id=adset_id,
             ad_id=ad_id,
             include_changes=include_changes,
+            include_revisions=include_revisions,
             limit=limit,
             cursor=cursor,
         )

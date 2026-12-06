@@ -24,10 +24,10 @@ module PlainRouter::OpenAPI
 
     attr_accessor :timezone
 
-    # Decimal spend in ISO currency minor units; null when daily mirror data is missing.
+    # Decimal spend in ISO currency subunits; null when spend is unavailable, including missing daily mirror data or a currency without an ISO subunit.
     attr_accessor :spend_minor
 
-    # Arrivals counted by PlainRouter through Signals, never provider conversions.
+    # Arrivals counted by Plainrouter through Signals, never provider conversions.
     attr_accessor :counted_arrivals
 
     # Spend divided by counted arrivals, in ISO currency minor units, displayed to six decimal places.

@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Regenerate from core main `1ed0e2541d948231edd5196b4bc22433d43e9143` (signed OpenAPI 0.5.0, sha256 `858f8404158492655982e0ff138034df6d1dd9d3b77f12873fd7c75a4a788828`) with the existing pinned generator and settings.
+- Add `creative.show_creative_url_import`, `credential_workspace.list_workspaces`, `action_audit_export_api.get_audit_events` and `verify_audit_events`, `attribution_record.get_attribution_record`, and the `signals_export` module (`get_conversion_journeys`, `get_cac_by_channel`, `get_arrivals_comparison`, `get_monthly_statements`, `get_report_rows_channels`, `get_report_rows_monthly_statements`, and `get_report_rows_arrivals_window`) under `plainrouter.generated.api`. `get_inventory_metrics` accepts the optional `include_revisions` argument, and `get_cookie_declaration` accepts the optional `result_version` and `hostname` arguments.
+
+### Breaking changes
+
+- `store_creative_from_url` (`POST /workspaces/{workspace}/admin/creatives/from-url`) now returns HTTP 202 with `CreativeUrlImportRead` (`import_.id`, `status`, `outcome`, `creative`, `error`, `created_at`, `updated_at`) instead of HTTP 201 with a creative. Call `show_creative_url_import` (`GET /workspaces/{workspace}/admin/creatives/imports/{import}`) with the returned `import_.id` until `status` is `done` or `failed`. Migration: read the stored creative from `import_.creative` once `status` is `done` (`outcome` is `created` or `duplicate`); when `status` is `failed`, `import_.error.code` and `import_.error.message` say why.
+- Removed the `plainrouter.generated.api.sandbox` (the retired sandbox), `plainrouter.generated.api.ad_test_api` (ad tests), and `plainrouter.generated.api.draft_batch_file_import` (`launcher_file_import`, `POST /mcp/launcher/import`) modules, with their models, including the `AdTest*`, `CreativeMcp*`, `DraftBatchFileImportRequest`, and `DraftBatchMode` models. The API no longer serves these routes; the sandbox paths answer 410 `sandbox_retired`. Migration: remove these calls; use `actions_api_dry_run` to preview changes without writing.
+- `ActionProposalInput` no longer accepts the retired action types `set_status`, `adjust_budget`, `replace_creative`, `shift_spend`, and `rollback`, and the API refuses proposals and dry runs of them. Stored actions of these types can still appear in action reads (`ActionReadItem`). Migration: propose `pause` or `resume` instead of `set_status`, `increase_budget` or `decrease_budget` instead of `adjust_budget`, and stop proposing `replace_creative`, `shift_spend`, and `rollback`.
+- The numbered action models were renumbered. `ActionProposalInputActionsItemType4` through `ActionProposalInputActionsItemType8`, with their `Params`, `Type`, and `TargetEntity` models, are now `create_campaign`, `create_ad_set`, `create_ad`, `upload_asset`, and `duplicate_ad_with_creative` (previously `Type7`, `Type8`, `Type9`, `Type10`, and `Type13`); `Type9` through `Type13` are removed. Migration: update the class names, for example `ActionProposalInputActionsItemType13Params` to `ActionProposalInputActionsItemType8Params` and `ActionProposalInputActionsItemType10Params` to `ActionProposalInputActionsItemType7Params`, or build proposals with `ActionProposalInput.from_dict`.
+
 ## 0.10.1 (2026-10-17)
 
 - Fix launcher import so it reaches the route core serves; it previously returned 404 for every caller using the default base.

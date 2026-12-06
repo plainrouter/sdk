@@ -6,6 +6,8 @@ from typing import Any, TypeVar, cast
 from attrs import define as _attrs_define
 from attrs import field as _attrs_field
 
+from ..types import UNSET, Unset
+
 T = TypeVar("T", bound="ActionReadItemCountedEvidenceType0Counted")
 
 
@@ -16,11 +18,13 @@ class ActionReadItemCountedEvidenceType0Counted:
         arrivals (int | None):
         purchase_count (int | None):
         purchase_value (None | str):
+        observed_conversions (int | None | Unset):
     """
 
     arrivals: int | None
     purchase_count: int | None
     purchase_value: None | str
+    observed_conversions: int | None | Unset = UNSET
     additional_properties: dict[str, Any] = _attrs_field(init=False, factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
@@ -33,6 +37,12 @@ class ActionReadItemCountedEvidenceType0Counted:
         purchase_value: None | str
         purchase_value = self.purchase_value
 
+        observed_conversions: int | None | Unset
+        if isinstance(self.observed_conversions, Unset):
+            observed_conversions = UNSET
+        else:
+            observed_conversions = self.observed_conversions
+
         field_dict: dict[str, Any] = {}
         field_dict.update(self.additional_properties)
         field_dict.update(
@@ -42,6 +52,8 @@ class ActionReadItemCountedEvidenceType0Counted:
                 "purchase_value": purchase_value,
             }
         )
+        if observed_conversions is not UNSET:
+            field_dict["observed_conversions"] = observed_conversions
 
         return field_dict
 
@@ -70,10 +82,20 @@ class ActionReadItemCountedEvidenceType0Counted:
 
         purchase_value = _parse_purchase_value(d.pop("purchase_value"))
 
+        def _parse_observed_conversions(data: object) -> int | None | Unset:
+            if data is None:
+                return data
+            if isinstance(data, Unset):
+                return data
+            return cast(int | None | Unset, data)
+
+        observed_conversions = _parse_observed_conversions(d.pop("observed_conversions", UNSET))
+
         action_read_item_counted_evidence_type_0_counted = cls(
             arrivals=arrivals,
             purchase_count=purchase_count,
             purchase_value=purchase_value,
+            observed_conversions=observed_conversions,
         )
 
         action_read_item_counted_evidence_type_0_counted.additional_properties = d

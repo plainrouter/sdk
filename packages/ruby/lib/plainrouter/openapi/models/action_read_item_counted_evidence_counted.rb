@@ -21,12 +21,15 @@ module PlainRouter::OpenAPI
 
     attr_accessor :purchase_value
 
+    attr_accessor :observed_conversions
+
     # Attribute mapping from ruby-style variable name to JSON key.
     def self.attribute_map
       {
         :'arrivals' => :'arrivals',
         :'purchase_count' => :'purchase_count',
-        :'purchase_value' => :'purchase_value'
+        :'purchase_value' => :'purchase_value',
+        :'observed_conversions' => :'observed_conversions'
       }
     end
 
@@ -45,7 +48,8 @@ module PlainRouter::OpenAPI
       {
         :'arrivals' => :'Integer',
         :'purchase_count' => :'Integer',
-        :'purchase_value' => :'String'
+        :'purchase_value' => :'String',
+        :'observed_conversions' => :'Integer'
       }
     end
 
@@ -54,7 +58,8 @@ module PlainRouter::OpenAPI
       Set.new([
         :'arrivals',
         :'purchase_count',
-        :'purchase_value'
+        :'purchase_value',
+        :'observed_conversions'
       ])
     end
 
@@ -91,6 +96,10 @@ module PlainRouter::OpenAPI
       else
         self.purchase_value = nil
       end
+
+      if attributes.key?(:'observed_conversions')
+        self.observed_conversions = attributes[:'observed_conversions']
+      end
     end
 
     # Show invalid properties with the reasons. Usually used together with valid?
@@ -115,7 +124,8 @@ module PlainRouter::OpenAPI
       self.class == o.class &&
           arrivals == o.arrivals &&
           purchase_count == o.purchase_count &&
-          purchase_value == o.purchase_value
+          purchase_value == o.purchase_value &&
+          observed_conversions == o.observed_conversions
     end
 
     # @see the `==` method
@@ -127,7 +137,7 @@ module PlainRouter::OpenAPI
     # Calculates hash code according to all attributes.
     # @return [Integer] Hash code
     def hash
-      [arrivals, purchase_count, purchase_value].hash
+      [arrivals, purchase_count, purchase_value, observed_conversions].hash
     end
 
     # Builds the object from hash
