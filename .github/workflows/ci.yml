@@ -141,8 +141,30 @@ jobs:
         if: matrix.python-version == '3.11.16'
         run: python scripts/live-smoke.py
 
+  openapi-generator:
+    name: Cache OpenAPI Generator
+    runs-on: ubuntu-24.04
+    outputs:
+      cache-key: ${{ steps.generator-meta.outputs.cache-key }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Read OpenAPI Generator metadata
+        id: generator-meta
+        run: echo "cache-key=$(scripts/ensure-openapi-generator.sh --print-cache-key)" >> "$GITHUB_OUTPUT"
+      - name: Cache OpenAPI Generator jar
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/plainrouter-openapi-generator
+          key: ${{ steps.generator-meta.outputs.cache-key }}
+      - name: Ensure OpenAPI Generator jar
+        env:
+          GENERATOR_CACHE: ${{ runner.temp }}/plainrouter-openapi-generator
+        run: scripts/ensure-openapi-generator.sh
+
   ruby-quality:
     name: Ruby ${{ matrix.ruby-version }}
+    needs: openapi-generator
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -171,8 +193,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Restore OpenAPI Generator cache
+        if: matrix.ruby-version == '3.4'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/plainrouter-openapi-generator
+          key: ${{ needs.openapi-generator.outputs.cache-key }}
       - name: Verify generated Ruby SDK drift
         if: matrix.ruby-version == '3.4'
+        env:
+          GENERATOR_CACHE: ${{ runner.temp }}/plainrouter-openapi-generator
         run: scripts/check-ruby-generated.sh
       - name: Test without network
         working-directory: packages/ruby
@@ -188,6 +218,7 @@ jobs:
 
   php-quality:
     name: PHP ${{ matrix.php-version }}
+    needs: openapi-generator
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -222,8 +253,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
+      - name: Restore OpenAPI Generator cache
+        if: matrix.php-version == '8.4'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/plainrouter-openapi-generator
+          key: ${{ needs.openapi-generator.outputs.cache-key }}
       - name: Verify generated PHP SDK drift
         if: matrix.php-version == '8.4'
+        env:
+          GENERATOR_CACHE: ${{ runner.temp }}/plainrouter-openapi-generator
         run: scripts/check-php-generated.sh
       - name: Test without network
         working-directory: packages/php
