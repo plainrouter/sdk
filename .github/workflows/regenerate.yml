@@ -35,7 +35,6 @@ jobs:
         uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version-file: .nvmrc
-          cache: npm
 
       - name: Verify vendored OpenAPI contract
         id: spec
@@ -62,23 +61,8 @@ jobs:
         uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: '3.11.16'
-          cache: pip
-          cache-dependency-path: packages/python/requirements*.txt
 
-      - name: Set up Ruby
-        uses: ruby/setup-ruby@95ef2b042f9d7a56d8268cba8559e2842e2ad01b # master, 2026-08-27
-        with:
-          ruby-version: '3.4'
-          bundler-cache: true
-          working-directory: packages/ruby
-
-      - name: Set up PHP
-        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
-        with:
-          php-version: '8.4'
-          coverage: none
-          tools: composer:v2
-
+      # The Ruby and PHP generators run on Node.js and Java only; no Ruby, PHP or Composer is needed.
       - name: Set up Java
         uses: actions/setup-java@dded0888837ed1f317902acf8a20df0ad188d165 # v5.0.0
         with:
@@ -109,10 +93,6 @@ jobs:
       - name: Install pinned Python dependencies
         working-directory: packages/python
         run: python -m pip install --disable-pip-version-check -r requirements-dev.txt
-
-      - name: Install PHP dependencies
-        working-directory: packages/php
-        run: composer install --no-interaction --no-progress
 
       # @plainrouter/cli consumes @plainrouter/sdk directly and has no checked-in generated files.
       - name: Regenerate TypeScript SDK
@@ -149,6 +129,7 @@ jobs:
           git diff --cached --stat > regenerate.stat
           safe_branch="$(printf '%s' "$BRANCH" | tr '/\\:"<>|*?' '-' | tr -d '\r\n')"
           echo "artifact-name=regenerate-${safe_branch}" >> "$GITHUB_OUTPUT"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           if [[ -s regenerate.patch ]]; then
             echo "has-changes=true" >> "$GITHUB_OUTPUT"
           else
@@ -171,10 +152,12 @@ jobs:
           ARTIFACT_NAME: ${{ steps.patch.outputs.artifact-name }}
           SPEC_SHA256: ${{ steps.spec.outputs.sha256 }}
           HAS_CHANGES: ${{ steps.patch.outputs.has-changes }}
+          COMMIT: ${{ steps.patch.outputs.commit }}
         run: |
           {
             printf '## SDK regeneration summary\n\n'
             printf -- "- Branch: \`%s\`\n" "$BRANCH"
+            printf -- "- Commit: \`%s\` (apply the patch on this commit)\n" "$COMMIT"
             printf -- "- Spec SHA-256: \`%s\`\n" "$SPEC_SHA256"
             printf -- "- Artifact: \`%s\`\n\n" "$ARTIFACT_NAME"
             if [[ "$HAS_CHANGES" == "true" ]]; then
